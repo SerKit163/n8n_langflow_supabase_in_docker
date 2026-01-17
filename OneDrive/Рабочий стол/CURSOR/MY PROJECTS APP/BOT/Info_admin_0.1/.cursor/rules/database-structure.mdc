@@ -1,0 +1,42 @@
+---
+description: "Структура базы данных и модели SQLAlchemy"
+globs: src/info_bot/database/*.py,src/info_bot/services/*.py
+---
+
+# 🗄️ Структура базы данных
+
+## Основные модели
+
+### Пользователи и администраторы
+- [User](mdc:src/info_bot/database/models.py) - пользователи бота (telegram_id, username, is_premium)
+- [Admin](mdc:src/info_bot/database/models.py) - администраторы с ролями (super_admin, admin, editor)
+
+### Контент
+- [Section](mdc:src/info_bot/database/models.py) - разделы контента (title, description, emoji)
+- [Category](mdc:src/info_bot/database/models.py) - категории в разделах (иерархическая структура)
+- [Content](mdc:src/info_bot/database/models.py) - посты с медиа (photo_file_id, video_file_id, etc.)
+
+### Приветственные сообщения
+- [WelcomeMessage](mdc:src/info_bot/database/models.py) - приветствия с поддержкой HTML/Markdown разметки
+- Поля: parse_mode (HTML/Markdown/MarkdownV2), медиа-файлы, кнопки
+
+### Аналитика
+- [UserAnalytics](mdc:src/info_bot/database/models.py) - статистика пользователей
+- [ContentAnalytics](mdc:src/info_bot/database/models.py) - статистика контента
+- [Favorite](mdc:src/info_bot/database/models.py) - избранное пользователей
+
+## Ключевые особенности
+
+### Поле is_premium
+- **НЕ может быть NULL** - всегда должно иметь значение (по умолчанию False)
+- При создании пользователя обязательно указывать: `is_premium=False`
+
+### Связи между таблицами
+- User → Favorite → Content (многие ко многим)
+- Section → Category → Content (иерархия)
+- Content поддерживает медиа-файлы через File ID
+
+### Индексы
+- Все telegram_id имеют индексы для быстрого поиска
+- Порядок отображения через order_index
+- Активные записи через is_active

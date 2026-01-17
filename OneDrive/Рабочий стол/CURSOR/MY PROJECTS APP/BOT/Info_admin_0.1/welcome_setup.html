@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Info Bot - Первоначальная настройка</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .welcome-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 50px;
+            width: 100%;
+            max-width: 800px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.3rem;
+        }
+
+        .welcome-info {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 35px;
+            text-align: left;
+        }
+
+        .welcome-info h3 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+
+        .welcome-info p {
+            color: #6c757d;
+            margin-bottom: 10px;
+            line-height: 1.5;
+            font-size: 1.1rem;
+        }
+
+        .help-links {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .help-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 18px 30px;
+            background: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: background-color 0.3s ease;
+        }
+
+        .help-link:hover {
+            background: #0056b3;
+            color: white;
+        }
+
+        .help-link.secondary {
+            background: #6c757d;
+            padding: 18px 30px;
+            font-size: 1.1rem;
+        }
+
+        .help-link.secondary:hover {
+            background: #545b62;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 12px;
+            color: #333;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 18px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 20px;
+            transition: border-color 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-group .help-text {
+            font-size: 16px;
+            color: #6c757d;
+            margin-top: 8px;
+            font-style: italic;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 22px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .additional-actions {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .role-info {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 25px 0;
+            text-align: left;
+        }
+
+        .role-info h4 {
+            color: #0066cc;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .role-info ul {
+            color: #0066cc;
+            margin-left: 20px;
+            font-size: 1.05rem;
+        }
+
+        .role-info li {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 480px) {
+            .welcome-container {
+                padding: 30px 20px;
+                max-width: 95%;
+            }
+            
+            .title {
+                font-size: 2rem;
+            }
+            
+            .subtitle {
+                font-size: 1.1rem;
+            }
+            
+            .help-links {
+                flex-direction: column;
+            }
+            
+            .help-link {
+                justify-content: center;
+                padding: 16px 25px;
+                font-size: 1rem;
+            }
+            
+            .form-group label {
+                font-size: 16px;
+            }
+            
+            .form-group input {
+                padding: 16px 18px;
+                font-size: 18px;
+            }
+            
+            .form-group .help-text {
+                font-size: 14px;
+            }
+            
+            .btn {
+                padding: 20px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="welcome-container">
+        <div class="logo">🤖</div>
+        <h1 class="title">Добро пожаловать в Info Bot!</h1>
+        <p class="subtitle">Давайте настроим вашего бота для работы</p>
+
+        <div class="welcome-info">
+            <h3>🎯 Что нужно для настройки:</h3>
+            <p>• <strong>Токен бота</strong> - получите у @BotFather в Telegram</p>
+            <p>• <strong>Ваш Telegram ID</strong> - узнайте у @userinfobot</p>
+            <p>• <strong>Роль супер-администратора</strong> - полный доступ ко всем функциям</p>
+        </div>
+
+        <div class="help-links">
+            <a href="https://t.me/BotFather" target="_blank" class="help-link">
+                🤖 Создать бота
+            </a>
+            <a href="https://t.me/userinfobot" target="_blank" class="help-link secondary">
+                👤 Узнать свой ID
+            </a>
+        </div>
+
+        <div class="role-info">
+            <h4>👑 Роль супер-администратора включает:</h4>
+            <ul>
+                <li>Полный доступ ко всем функциям системы</li>
+                <li>Управление администраторами и редакторами</li>
+                <li>Настройка безопасности и .env файла</li>
+                <li>Очистка базы данных и системные операции</li>
+                <li>Управление синхронизацией и резервными копиями</li>
+            </ul>
+        </div>
+
+        <form id="setupForm">
+            <div class="form-group">
+                <label for="botToken">🤖 Токен бота Telegram:</label>
+                <input type="password" id="botToken" name="botToken" placeholder="Введите токен бота (скрыт для безопасности)" required>
+                <div class="help-text">Получите у @BotFather в Telegram</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="superAdminId">👤 Ваш Telegram ID (супер-администратор):</label>
+                <input type="number" id="superAdminId" name="superAdminId" placeholder="Введите ваш Telegram ID" required>
+                <div class="help-text">Узнайте у @userinfobot в Telegram</div>
+            </div>
+            
+            <button type="submit" class="btn" id="setupBtn">
+                🚀 Настроить бота
+            </button>
+        </form>
+
+
+        <div id="message" class="message" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        // Показ сообщения
+        function showMessage(text, type = 'info') {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Валидация токена
+        function validateToken(token) {
+            const tokenRegex = /^\d{8,10}:[A-Za-z0-9_-]{35}$/;
+            return tokenRegex.test(token);
+        }
+
+        // Валидация Telegram ID
+        function validateTelegramId(id) {
+            return id > 0 && id.toString().length >= 8;
+        }
+
+        // Обработка формы настройки
+        document.getElementById('setupForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const botToken = document.getElementById('botToken').value.trim();
+            const superAdminId = parseInt(document.getElementById('superAdminId').value);
+            const setupBtn = document.getElementById('setupBtn');
+            
+            // Валидация
+            if (!validateToken(botToken)) {
+                showMessage('❌ Неверный формат токена бота. Проверьте правильность ввода.', 'error');
+                return;
+            }
+            
+            if (!validateTelegramId(superAdminId)) {
+                showMessage('❌ Неверный формат Telegram ID. ID должен быть числом от 8 цифр.', 'error');
+                return;
+            }
+            
+            setupBtn.disabled = true;
+            setupBtn.textContent = '⏳ Настройка...';
+            
+            try {
+                // Создаем .env файл с настройками по умолчанию
+                const defaultEnvResponse = await fetch(`${API_BASE}/settings/env/create-default`, {
+                    method: 'POST'
+                });
+                
+                const defaultEnvData = await defaultEnvResponse.json();
+                
+                if (!defaultEnvData.success) {
+                    throw new Error(defaultEnvData.message || 'Ошибка создания .env файла');
+                }
+                
+                // Токен и ID сохраняются только в БД, не в .env
+                
+                // Создаем администратора в БД
+                const adminResponse = await fetch(`${API_BASE}/settings/admins`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        telegram_id: superAdminId,
+                        username: "",
+                        first_name: "Admin",
+                        last_name: "User",
+                        role: "admin"
+                    })
+                });
+                
+                const adminData = await adminResponse.json();
+                
+                if (!adminData.success) {
+                    throw new Error(adminData.message || 'Ошибка создания/обновления администратора в БД');
+                }
+                
+                // Сохраняем токен бота в настройках
+                const tokenResponse = await fetch(`${API_BASE}/settings/bot/token`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        token: botToken
+                    })
+                });
+                
+                const tokenData = await tokenResponse.json();
+                
+                if (!tokenData.success) {
+                    throw new Error(tokenData.message || 'Ошибка сохранения токена в настройках');
+                }
+                
+                showMessage('✅ Бот успешно настроен! Перенаправление в админку...', 'success');
+                
+                // Перенаправляем сразу в админку с принудительным обновлением
+                setTimeout(() => {
+                    // Сначала очищаем localStorage, чтобы избежать конфликтов
+                    localStorage.removeItem('admin_session');
+                    localStorage.removeItem('admin_info');
+                    
+                    // Принудительно обновляем страницу с параметром для обхода кэша
+                    window.location.href = '/?t=' + Date.now() + '&setup=complete';
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Ошибка настройки:', error);
+                
+                // Более детальная обработка ошибок
+                let errorMessage = error.message;
+                if (errorMessage.includes('UNIQUE constraint failed')) {
+                    errorMessage = 'Администратор с таким Telegram ID уже существует. Попробуйте другой ID или очистите базу данных.';
+                } else if (errorMessage.includes('validation_error')) {
+                    errorMessage = 'Неверный формат данных. Проверьте правильность ввода токена и Telegram ID.';
+                } else if (errorMessage.includes('network') || errorMessage.includes('fetch')) {
+                    errorMessage = 'Ошибка сети. Проверьте подключение к интернету и перезапустите сервер.';
+                }
+                
+                showMessage(`❌ Ошибка настройки: ${errorMessage}`, 'error');
+            } finally {
+                setupBtn.disabled = false;
+                setupBtn.textContent = '🚀 Настроить бота';
+            }
+        });
+
+    </script>
+</body>
+</html>

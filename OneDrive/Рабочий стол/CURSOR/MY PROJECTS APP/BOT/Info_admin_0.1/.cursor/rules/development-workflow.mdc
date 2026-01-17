@@ -1,0 +1,64 @@
+---
+description: "Development workflow and best practices"
+---
+
+# Development Workflow
+
+## Project Setup
+1. Clone repository and navigate to project directory
+2. Create virtual environment: `python -m venv venv`
+3. Activate virtual environment
+4. Install dependencies: `pip install -r requirements.txt`
+5. Copy `.env.example` to `.env` and configure
+6. Initialize database: `python init_db.py`
+
+## Running the Application
+1. **Bot**: `python main.py`
+2. **Web Admin**: `python start_web_admin.py`
+3. **Both**: Run in separate terminals
+
+## Development Patterns
+
+### Code Organization
+- Keep related functionality in appropriate modules
+- Use clear naming conventions
+- Document complex functions and classes
+- Maintain separation of concerns
+
+### Database Changes
+1. Create migration script in root directory
+2. Test migration on development database
+3. Document schema changes
+4. Update models if needed
+
+### Frontend Changes
+1. Modify HTML/CSS/JS files
+2. Test in browser with dev tools open
+3. Check for console errors
+4. Verify responsive design
+
+### API Changes
+1. Update Pydantic models first
+2. Modify API endpoints
+3. Update frontend to use new endpoints
+4. Test with various data scenarios
+
+## Testing Strategy
+- Test bot functionality manually
+- Test web admin panel features
+- Verify database operations
+- Check error handling scenarios
+
+## Deployment Checklist
+1. Update requirements.txt if needed
+2. Run database migrations
+3. Update environment variables
+4. Test all functionality
+5. Check logs for errors
+
+## Code Quality
+- Follow Python PEP 8 standards
+- Use type hints where possible
+- Write clear docstrings
+- Handle errors appropriately
+- Keep functions focused and small

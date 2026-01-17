@@ -1,0 +1,46 @@
+---
+globs: src/info_bot/database/*.py,src/info_bot/api/*.py
+description: "Database patterns and SQLAlchemy best practices"
+---
+
+# Database Patterns and Best Practices
+
+## SQLAlchemy Models
+- All models inherit from `Base` class in [src/info_bot/database/models.py](mdc:src/info_bot/database/models.py)
+- Use `Mapped` type annotations for columns
+- Include `created_at` and `updated_at` timestamps
+- Use proper foreign key relationships
+
+## Model Structure
+```python
+class ExampleModel(Base):
+    __tablename__ = 'example'
+    
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(100))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+```
+
+## Database Service
+- Use async sessions from [src/info_bot/database/database.py](mdc:src/info_bot/database/database.py)
+- Always use context managers for sessions
+- Proper error handling and logging
+
+## API Patterns
+- CRUD operations in [src/info_bot/api/database_api.py](mdc:src/info_bot/api/database_api.py)
+- Use Pydantic models for validation
+- Async/await throughout
+- Proper HTTP status codes
+
+## Migration Patterns
+- Create migration scripts in root directory
+- Use descriptive names: `migrate_add_[feature].py`
+- Include rollback procedures
+- Test migrations before applying
+
+## Custom Tags System
+- Special handling for CustomTag model
+- Tag name validation (latin letters, numbers, underscore)
+- Display name in Russian, tag_name in English
+- Value insertion vs tag insertion logic

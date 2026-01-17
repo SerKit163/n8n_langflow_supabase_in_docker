@@ -1,0 +1,44 @@
+---
+description: "FSM implementation and contact system patterns"
+---
+
+# FSM and Contact System
+
+## FSM Implementation
+Finite State Machine for multi-step user interactions, particularly for contact requests.
+
+## Contact Request Flow
+1. User clicks "Связаться" button
+2. FSM starts with state `contact_request_name`
+3. Collects user data based on admin settings:
+   - Name (if enabled)
+   - Phone (if enabled) 
+   - Message (if enabled)
+4. Stores data and sends to admin
+
+## FSM States
+- `contact_request_name` - Collecting user name
+- `contact_request_phone` - Collecting phone number
+- `contact_request_message` - Collecting message
+
+## Admin Settings
+Located in Settings → Bot → Связь:
+- Contact button text customization
+- Contact type selection (info vs request)
+- FSM question configuration checkboxes
+
+## Implementation Files
+- Handlers: [src/info_bot/handlers/content.py](mdc:src/info_bot/handlers/content.py)
+- FSM states: `src/info_bot/states/`
+- Admin settings: Web panel settings tab
+
+## Best Practices
+- Always check if user is in FSM state before processing messages
+- Clear FSM state after completion or cancellation
+- Provide clear instructions to users
+- Handle state timeouts gracefully
+
+## Integration with Bot
+- FSM handlers must be registered after general message handlers
+- Prevent general handlers from intercepting FSM messages
+- Use proper state management and cleanup

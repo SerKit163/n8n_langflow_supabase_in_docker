@@ -1,0 +1,848 @@
+---
+alwaysApply: true
+description: "Comprehensive development guide covering Python, FastAPI, Telegram bots, database management, security, and common error fixes"
+globs: *.py,*.html,*.js,*.json,*.md
+---
+
+# 🚀 Comprehensive Development Guide
+
+## 📋 Table of Contents
+1. [Python Best Practices](#python-best-practices)
+2. [FastAPI Development](#fastapi-development)
+3. [Telegram Bot Development](#telegram-bot-development)
+4. [Database Management](#database-management)
+5. [Frontend Development](#frontend-development)
+6. [Security Guidelines](#security-guidelines)
+7. [Common Error Fixes](#common-error-fixes)
+8. [File Upload Systems](#file-upload-systems)
+9. [API Design Patterns](#api-design-patterns)
+10. [Testing & Debugging](#testing--debugging)
+
+---
+
+## 🐍 Python Best Practices
+
+### Code Organization
+```python
+# ✅ Good: Use proper imports order
+import os
+import logging
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import select
+
+from .models import User
+from .services import UserService
+
+# ✅ Good: Use type hints
+async def get_user(user_id: int) -> Optional[User]:
+    """Get user by ID with proper documentation"""
+    try:
+        return await user_service.get_by_id(user_id)
+    except Exception as e:
+        logger.error(f"Error getting user {user_id}: {e}")
+        return None
+```
+
+### Error Handling
+```python
+# ✅ Good: Specific exception handling
+try:
+    result = await database_operation()
+    return result
+except ValueError as e:
+    logger.error(f"Validation error: {e}")
+    raise HTTPException(status_code=400, detail=str(e))
+except Exception as e:
+    logger.error(f"Unexpected error: {e}")
+    raise HTTPException(status_code=500, detail="Internal server error")
+
+# ❌ Bad: Catching all exceptions
+try:
+    result = await database_operation()
+except:
+    pass  # Never do this
+```
+
+### Logging
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+# ✅ Good: Structured logging
+logger.info(f"User {user_id} created successfully")
+logger.error(f"Database error for user {user_id}: {error}")
+logger.debug(f"Processing request {request_id}")
+```
+
+---
+
+## 🚀 FastAPI Development
+
+### Project Structure
+```
+project/
+├── src/
+│   ├── api/
+│   │   ├── database_api.py
+│   │   └── web_api.py
+│   ├── database/
+│   │   ├── models.py
+│   │   └── database.py
+│   ├── services/
+│   │   ├── user_service.py
+│   │   └── admin_service.py
+│   ├── handlers/
+│   │   └── start.py
+│   └── core/
+│       ├── config.py
+│       └── info_bot.py
+├── admin_panel_improved.html
+├── requirements.txt
+└── main.py
+```
+
+### API Endpoints
+```python
+# ✅ Good: Proper endpoint structure
+@app.post("/api/upload-file")
+async def upload_file(
+    file: UploadFile = File(...),
+    type: str = Form(...),
+    admin_id: int = Form(...)
+):
+    """Upload file to bot and get File ID"""
+    try:
+        # Validate admin access
+        is_admin = await db_api.is_admin(admin_id)
+        if not is_admin:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Process file
+        file_content = await file.read()
+        # ... processing logic
+        
+        return {
+            "success": True,
+            "file_id": file_id,
+            "filename": file.filename
+        }
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error uploading file: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+```
+
+### CORS Configuration
+```python
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Configure properly for production
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+```
+
+---
+
+## 🤖 Telegram Bot Development
+
+### Bot Structure
+```python
+from aiogram import Bot, Dispatcher, Router
+from aiogram.filters import Command, CommandStart
+from aiogram.types import Message, CallbackQuery
+
+router = Router()
+
+@router.message(CommandStart())
+async def start_command(message: Message, state: FSMContext):
+    """Handle /start command"""
+    try:
+        user_id = message.from_user.id
+        
+        # Update user in database
+        await user_service.update_user_activity(user_id)
+        
+        # Send welcome message
+        await message.answer("Welcome!", reply_markup=keyboard)
+        
+    except Exception as e:
+        logger.error(f"Error in start command: {e}")
+        await message.answer("❌ Произошла ошибка")
+```
+
+### Media Handling
+```python
+# ✅ Good: Proper media file handling
+@router.message(Command("get_file_id"))
+async def get_file_id_command(message: Message):
+    """Get File ID from media files"""
+    try:
+        if message.photo:
+            photo = message.photo[-1]  # Get largest photo
+            file_id = photo.file_id
+            await message.answer(f"📷 Photo File ID: {file_id}")
+        elif message.video:
+            file_id = message.video.file_id
+            await message.answer(f"🎥 Video File ID: {file_id}")
+        # ... handle other media types
+    except Exception as e:
+        logger.error(f"Error getting file ID: {e}")
+        await message.answer("❌ Ошибка получения File ID")
+```
+
+### Security for Bot Commands
+```python
+# ✅ Good: Admin-only commands
+@router.message(Command("admin_command"))
+async def admin_command(message: Message):
+    """Admin-only command"""
+    user_id = message.from_user.id
+    
+    # Check if user is admin
+    is_admin = await admin_service.is_admin(user_id)
+    if not is_admin:
+        await message.answer("❌ Доступ запрещен. Только для администраторов.")
+        return
+    
+    # Admin logic here
+```
+
+---
+
+## 🗄️ Database Management
+
+### SQLAlchemy Models
+```python
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text
+from sqlalchemy.ext.declarative import declarative_base
+from datetime import datetime
+
+Base = declarative_base()
+
+class User(Base):
+    __tablename__ = 'users'
+    
+    id = Column(Integer, primary_key=True)
+    telegram_id = Column(Integer, unique=True, index=True)
+    username = Column(String(255))
+    first_name = Column(String(255))
+    last_name = Column(String(255))
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+```
+
+### Database Service Pattern
+```python
+class DatabaseService:
+    def __init__(self, database_url: str):
+        self.database_url = database_url
+        self.engine = None
+        self.session_factory = None
+    
+    async def initialize(self):
+        """Initialize database connection"""
+        try:
+            self.engine = create_async_engine(self.database_url)
+            self.session_factory = sessionmaker(
+                self.engine, 
+                class_=AsyncSession, 
+                expire_on_commit=False
+            )
+            logger.info("Database service initialized successfully")
+        except Exception as e:
+            logger.error(f"Database initialization failed: {e}")
+            raise
+    
+    async def get_session(self):
+        """Get database session"""
+        return self.session_factory()
+```
+
+### Database API Pattern
+```python
+class DatabaseAPI:
+    def __init__(self, database_url: str):
+        self.db_service = DatabaseService(database_url)
+    
+    async def is_admin(self, telegram_id: int) -> bool:
+        """Check if user is admin"""
+        try:
+            async with self.db_service.get_session() as session:
+                stmt = select(Admin).where(Admin.telegram_id == telegram_id)
+                result = await session.execute(stmt)
+                return result.scalar_one_or_none() is not None
+        except Exception as e:
+            logger.error(f"Error checking admin status: {e}")
+            return False
+```
+
+---
+
+## 🎨 Frontend Development
+
+### HTML Structure
+```html
+<!-- ✅ Good: Semantic HTML structure -->
+<div class="admin-panel">
+    <header class="panel-header">
+        <h1>Admin Panel</h1>
+        <nav class="main-navigation">
+            <button class="nav-button active" data-tab="dashboard">Dashboard</button>
+            <button class="nav-button" data-tab="users">Users</button>
+            <button class="nav-button" data-tab="settings">Settings</button>
+        </nav>
+    </header>
+    
+    <main class="panel-content">
+        <section id="dashboard-section" class="content-section active">
+            <!-- Content here -->
+        </section>
+    </main>
+</div>
+```
+
+### JavaScript Best Practices
+```javascript
+// ✅ Good: Modern JavaScript with error handling
+async function loadData() {
+    try {
+        const response = await fetch('/api/data');
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        displayData(data);
+    } catch (error) {
+        console.error('Error loading data:', error);
+        showNotification('Ошибка загрузки данных', 'error');
+    }
+}
+
+// ✅ Good: Event delegation
+document.addEventListener('click', (event) => {
+    if (event.target.matches('.nav-button')) {
+        switchTab(event.target.dataset.tab);
+    }
+});
+
+// ✅ Good: Notification system
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 5000);
+}
+```
+
+### CSS Organization
+```css
+/* ✅ Good: Organized CSS structure */
+/* Variables */
+:root {
+    --primary-color: #007bff;
+    --success-color: #28a745;
+    --error-color: #dc3545;
+    --border-radius: 5px;
+    --spacing: 1rem;
+}
+
+/* Base styles */
+.admin-panel {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    line-height: 1.6;
+}
+
+/* Component styles */
+.file-upload-container {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.upload-button {
+    padding: 8px 16px;
+    background: var(--success-color);
+    color: white;
+    border: none;
+    border-radius: var(--border-radius);
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.upload-button:hover {
+    background: #218838;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .file-upload-container {
+        flex-direction: column;
+    }
+}
+```
+
+---
+
+## 🔒 Security Guidelines
+
+### Input Validation
+```python
+# ✅ Good: Validate all inputs
+from pydantic import BaseModel, validator
+
+class UserCreate(BaseModel):
+    username: str
+    email: str
+    
+    @validator('username')
+    def validate_username(cls, v):
+        if len(v) < 3:
+            raise ValueError('Username must be at least 3 characters')
+        return v
+    
+    @validator('email')
+    def validate_email(cls, v):
+        if '@' not in v:
+            raise ValueError('Invalid email format')
+        return v
+```
+
+### File Upload Security
+```python
+# ✅ Good: Secure file upload
+ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.mp4', '.pdf'}
+MAX_FILE_SIZE = 50 * 1024 * 1024  # 50MB
+
+async def validate_file(file: UploadFile) -> bool:
+    """Validate uploaded file"""
+    # Check file size
+    if file.size > MAX_FILE_SIZE:
+        raise HTTPException(status_code=413, detail="File too large")
+    
+    # Check file extension
+    if not any(file.filename.lower().endswith(ext) for ext in ALLOWED_EXTENSIONS):
+        raise HTTPException(status_code=400, detail="File type not allowed")
+    
+    return True
+```
+
+### Access Control
+```python
+# ✅ Good: Role-based access control
+async def check_admin_access(user_id: int) -> bool:
+    """Check if user has admin access"""
+    try:
+        async with db_service.get_session() as session:
+            stmt = select(Admin).where(Admin.telegram_id == user_id)
+            result = await session.execute(stmt)
+            return result.scalar_one_or_none() is not None
+    except Exception as e:
+        logger.error(f"Error checking admin access: {e}")
+        return False
+```
+
+---
+
+## 🐛 Common Error Fixes
+
+### Unicode Errors
+```python
+# ❌ Problem: UnicodeEncodeError
+print("✅ Приветственное сообщение создано!")
+
+# ✅ Solution: Remove emojis or use ASCII
+print("SUCCESS: Приветственное сообщение создано!")
+# Or use proper encoding
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+```
+
+### Import Errors
+```python
+# ❌ Problem: ModuleNotFoundError
+from ..services.admin_service import AdminService
+
+# ✅ Solution: Ensure file exists and path is correct
+# Create missing files or fix import paths
+```
+
+### Database Connection Issues
+```python
+# ❌ Problem: Database connection errors
+# ✅ Solution: Proper connection management
+async def get_db_session():
+    """Get database session with proper error handling"""
+    try:
+        async with db_service.get_session() as session:
+            yield session
+    except Exception as e:
+        logger.error(f"Database session error: {e}")
+        raise HTTPException(status_code=500, detail="Database error")
+```
+
+### CORS Issues
+```python
+# ❌ Problem: CORS errors in browser
+# ✅ Solution: Proper CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:8084"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
+```
+
+---
+
+## 📁 File Upload Systems
+
+### Frontend File Upload
+```javascript
+// ✅ Good: File upload with progress
+async function uploadFile(type, fileInput) {
+    const files = fileInput.files;
+    if (files.length === 0) return;
+    
+    const file = files[0];
+    const maxSize = 50 * 1024 * 1024; // 50MB
+    
+    // Validate file size
+    if (file.size > maxSize) {
+        showNotification('Файл слишком большой. Максимальный размер: 50MB', 'error');
+        return;
+    }
+    
+    // Show upload progress
+    showNotification('📤 Загружаем файл...', 'info');
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', type);
+        formData.append('admin_id', getCurrentAdminId());
+        
+        const response = await fetch('/api/upload-file', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                // Update UI with file ID
+                document.getElementById(`welcome${type}`).value = result.file_id;
+                showNotification(`✅ Файл загружен! File ID: ${result.file_id}`, 'success');
+            }
+        }
+    } catch (error) {
+        console.error('Upload error:', error);
+        showNotification('❌ Ошибка при загрузке файла', 'error');
+    }
+}
+```
+
+### Backend File Processing
+```python
+# ✅ Good: Secure file processing
+@app.post("/api/upload-file")
+async def upload_file(
+    file: UploadFile = File(...),
+    type: str = Form(...),
+    admin_id: int = Form(...)
+):
+    """Upload file to bot and get File ID"""
+    try:
+        # Validate admin access
+        is_admin = await db_api.is_admin(admin_id)
+        if not is_admin:
+            raise HTTPException(status_code=403, detail="Access denied")
+        
+        # Validate file type and size
+        await validate_file(file, type)
+        
+        # Initialize bot if needed
+        if not bot:
+            await init_bot()
+        
+        # Process file
+        file_content = await file.read()
+        file_obj = BufferedInputFile(file_content, filename=file.filename)
+        
+        # Send to bot based on type
+        if type == "photo":
+            message = await bot.send_photo(
+                chat_id=admin_id,
+                photo=file_obj,
+                caption=f"📷 Файл загружен: {file.filename}"
+            )
+            file_id = message.photo[-1].file_id
+        
+        return {
+            "success": True,
+            "file_id": file_id,
+            "filename": file.filename
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error uploading file: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+```
+
+---
+
+## 🔌 API Design Patterns
+
+### RESTful API Structure
+```python
+# ✅ Good: RESTful endpoint design
+@app.get("/api/users")
+async def get_users(page: int = 1, per_page: int = 10):
+    """Get paginated list of users"""
+    pass
+
+@app.get("/api/users/{user_id}")
+async def get_user(user_id: int):
+    """Get specific user"""
+    pass
+
+@app.post("/api/users")
+async def create_user(user_data: UserCreate):
+    """Create new user"""
+    pass
+
+@app.put("/api/users/{user_id}")
+async def update_user(user_id: int, user_data: UserUpdate):
+    """Update user"""
+    pass
+
+@app.delete("/api/users/{user_id}")
+async def delete_user(user_id: int):
+    """Delete user"""
+    pass
+```
+
+### Response Formatting
+```python
+# ✅ Good: Consistent response format
+def success_response(data=None, message="Success"):
+    """Standard success response"""
+    return {
+        "success": True,
+        "message": message,
+        "data": data,
+        "timestamp": datetime.utcnow().isoformat()
+    }
+
+def error_response(message="Error", code=400, details=None):
+    """Standard error response"""
+    return {
+        "success": False,
+        "message": message,
+        "code": code,
+        "details": details,
+        "timestamp": datetime.utcnow().isoformat()
+    }
+```
+
+### Pagination
+```python
+# ✅ Good: Pagination implementation
+@app.get("/api/contents")
+async def get_contents(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(10, ge=1, le=100)
+):
+    """Get paginated contents"""
+    try:
+        offset = (page - 1) * per_page
+        
+        async with db_service.get_session() as session:
+            # Get total count
+            count_stmt = select(func.count(Content.id))
+            total_result = await session.execute(count_stmt)
+            total = total_result.scalar()
+            
+            # Get paginated results
+            stmt = select(Content).offset(offset).limit(per_page)
+            result = await session.execute(stmt)
+            contents = result.scalars().all()
+            
+            return {
+                "items": [content.to_dict() for content in contents],
+                "pagination": {
+                    "page": page,
+                    "per_page": per_page,
+                    "total": total,
+                    "pages": (total + per_page - 1) // per_page
+                }
+            }
+    except Exception as e:
+        logger.error(f"Error getting contents: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+```
+
+---
+
+## 🧪 Testing & Debugging
+
+### Logging Setup
+```python
+# ✅ Good: Comprehensive logging setup
+import logging
+import sys
+from datetime import datetime
+
+def setup_logging(log_level="INFO", log_file=None):
+    """Setup logging configuration"""
+    
+    # Create formatter
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+    
+    # Console handler
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+    
+    # File handler
+    handlers = [console_handler]
+    if log_file:
+        file_handler = logging.FileHandler(log_file, encoding='utf-8')
+        file_handler.setFormatter(formatter)
+        handlers.append(file_handler)
+    
+    # Configure root logger
+    logging.basicConfig(
+        level=getattr(logging, log_level.upper()),
+        handlers=handlers,
+        force=True
+    )
+```
+
+### Error Tracking
+```python
+# ✅ Good: Structured error tracking
+class ErrorTracker:
+    def __init__(self):
+        self.errors = []
+    
+    def log_error(self, error_type: str, message: str, context: dict = None):
+        """Log error with context"""
+        error_entry = {
+            "timestamp": datetime.utcnow().isoformat(),
+            "type": error_type,
+            "message": message,
+            "context": context or {}
+        }
+        self.errors.append(error_entry)
+        logger.error(f"{error_type}: {message}", extra={"context": context})
+    
+    def get_error_summary(self):
+        """Get summary of recent errors"""
+        return {
+            "total_errors": len(self.errors),
+            "recent_errors": self.errors[-10:]  # Last 10 errors
+        }
+```
+
+### Development Tools
+```python
+# ✅ Good: Development utilities
+import asyncio
+from contextlib import asynccontextmanager
+
+@asynccontextmanager
+async def db_transaction():
+    """Database transaction context manager"""
+    async with db_service.get_session() as session:
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
+
+async def test_database_connection():
+    """Test database connection"""
+    try:
+        async with db_service.get_session() as session:
+            await session.execute(text("SELECT 1"))
+            logger.info("✅ Database connection successful")
+            return True
+    except Exception as e:
+        logger.error(f"❌ Database connection failed: {e}")
+        return False
+```
+
+---
+
+## 📝 Best Practices Summary
+
+### Code Quality
+- ✅ Use type hints for all functions
+- ✅ Write comprehensive docstrings
+- ✅ Handle exceptions specifically
+- ✅ Log important operations
+- ✅ Use async/await properly
+- ✅ Validate all inputs
+
+### Security
+- ✅ Check user permissions
+- ✅ Validate file uploads
+- ✅ Sanitize user inputs
+- ✅ Use HTTPS in production
+- ✅ Implement rate limiting
+- ✅ Log security events
+
+### Performance
+- ✅ Use database indexes
+- ✅ Implement pagination
+- ✅ Cache frequently accessed data
+- ✅ Optimize database queries
+- ✅ Use connection pooling
+- ✅ Monitor resource usage
+
+### Maintainability
+- ✅ Follow consistent naming conventions
+- ✅ Use configuration files
+- ✅ Implement proper error handling
+- ✅ Write unit tests
+- ✅ Document API endpoints
+- ✅ Use version control properly
+
+---
+
+## 🚨 Critical Reminders
+
+1. **Never commit sensitive data** (tokens, passwords, API keys)
+2. **Always validate user inputs** before processing
+3. **Use environment variables** for configuration
+4. **Implement proper error handling** in all functions
+5. **Test file uploads** with various file types and sizes
+6. **Monitor database connections** and close them properly
+7. **Use HTTPS** in production environments
+8. **Implement logging** for debugging and monitoring
+9. **Follow REST conventions** for API design
+10. **Keep dependencies updated** and secure
+
+---
+
+This comprehensive guide covers the essential patterns, best practices, and common solutions used throughout the development process. Use it as a reference for maintaining code quality, security, and performance in your projects.

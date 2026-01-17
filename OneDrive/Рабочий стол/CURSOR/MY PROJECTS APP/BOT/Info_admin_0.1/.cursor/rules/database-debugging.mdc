@@ -1,0 +1,179 @@
+---
+description: "Правила отладки базы данных в админ-панели"
+---
+
+# 🗄️ Отладка базы данных в админ-панели
+
+## 🎯 Основные принципы отладки БД
+
+### **Проверка подключения к базе данных**
+```python
+# Проверьте подключение к SQLite
+import sqlite3
+
+def check_database_connection():
+    try:
+        conn = sqlite3.connect('info_bot.db')
+        cursor = conn.cursor()
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        tables = cursor.fetchall()
+        print(f"✅ Database connected. Tables: {[table[0] for table in tables]}")
+        conn.close()
+        return True
+    except Exception as e:
+        print(f"❌ Database connection error: {e}")
+        return False
+```
+
+### **Проверка структуры таблиц**
+```python
+# Проверьте схему таблиц
+def check_table_structure():
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    tables = ['users', 'admins', 'favorites', 'contents', 'sections', 'categories']
+    
+    for table in tables:
+        try:
+            cursor.execute(f"PRAGMA table_info({table})")
+            columns = cursor.fetchall()
+            print(f"📊 Table {table}: {len(columns)} columns")
+            for col in columns:
+                print(f"  - {col[1]} ({col[2]})")
+        except Exception as e:
+            print(f"❌ Error checking table {table}: {e}")
+    
+    conn.close()
+```
+
+## 🚨 Частые ошибки БД
+
+### **Ошибка: "NOT NULL constraint failed"**
+```python
+# При обновлении пользователей проверяйте None значения
+async def get_or_create_user(self, telegram_id: int, is_premium: bool = False, ...):
+    if user:
+        # Обновление дополнительной информации (только если значения не None)
+        if is_premium is not None:
+            user.is_premium = is_premium
+        if can_join_groups is not None:
+            user.can_join_groups = can_join_groups
+```
+
+### **Ошибка: "Table doesn't exist"**
+```python
+# Проверьте существование таблиц
+def check_table_exists(table_name):
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    cursor.execute("""
+        SELECT name FROM sqlite_master 
+        WHERE type='table' AND name=?
+    """, (table_name,))
+    
+    result = cursor.fetchone()
+    conn.close()
+    
+    return result is not None
+```
+
+## 🔍 Отладка конкретных таблиц
+
+### **Отладка таблицы users**
+```python
+# Проверьте данные пользователей
+def debug_users_table():
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    # Проверьте количество пользователей
+    cursor.execute("SELECT COUNT(*) FROM users")
+    count = cursor.fetchone()[0]
+    print(f"👥 Users count: {count}")
+    
+    # Проверьте активных пользователей
+    cursor.execute("SELECT COUNT(*) FROM users WHERE is_active = 1")
+    active_count = cursor.fetchone()[0]
+    print(f"✅ Active users: {active_count}")
+    
+    conn.close()
+```
+
+### **Отладка таблицы admins**
+```python
+# Проверьте администраторов
+def debug_admins_table():
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    # Проверьте количество админов
+    cursor.execute("SELECT COUNT(*) FROM admins")
+    count = cursor.fetchone()[0]
+    print(f"👑 Admins count: {count}")
+    
+    # Проверьте активных админов
+    cursor.execute("SELECT COUNT(*) FROM admins WHERE is_active = 1")
+    active_count = cursor.fetchone()[0]
+    print(f"✅ Active admins: {active_count}")
+    
+    conn.close()
+```
+
+## 🔧 Инструменты отладки БД
+
+### **Python скрипт для проверки БД**
+```python
+# Создайте check_database.py
+import sqlite3
+import os
+
+def comprehensive_database_check():
+    if not os.path.exists('info_bot.db'):
+        print("❌ Database file not found")
+        return False
+    
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    # Проверьте все таблицы
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    tables = [row[0] for row in cursor.fetchall()]
+    print(f"📊 Tables found: {tables}")
+    
+    # Проверьте каждую таблицу
+    for table in tables:
+        try:
+            cursor.execute(f"SELECT COUNT(*) FROM {table}")
+            count = cursor.fetchone()[0]
+            print(f"📋 {table}: {count} records")
+        except Exception as e:
+            print(f"❌ Error checking {table}: {e}")
+    
+    conn.close()
+    return True
+
+if __name__ == "__main__":
+    comprehensive_database_check()
+```
+
+## 📋 Чек-лист отладки БД
+
+### **Перед началом отладки:**
+- [ ] Проверьте существование файла БД
+- [ ] Убедитесь в правильности подключения
+- [ ] Проверьте права доступа к файлу
+- [ ] Проверьте логи сервера
+
+### **При ошибках подключения:**
+- [ ] Проверьте путь к файлу БД
+- [ ] Убедитесь в правильности драйвера
+- [ ] Проверьте зависимости (aiosqlite, sqlalchemy)
+- [ ] Проверьте версию Python
+
+### **При ошибках данных:**
+- [ ] Проверьте структуру таблиц
+- [ ] Убедитесь в правильности SQL запросов
+- [ ] Проверьте целостность данных
+- [ ] Проверьте индексы и ограничения

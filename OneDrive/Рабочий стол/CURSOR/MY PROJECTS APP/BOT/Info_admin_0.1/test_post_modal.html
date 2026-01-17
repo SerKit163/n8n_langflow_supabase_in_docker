@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест PostCreateModal</title>
+    
+    <!-- Подключение стилей -->
+    <link rel="stylesheet" href="css/PostCreateModal.css">
+    
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+        
+        .test-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+        
+        .test-button {
+            padding: 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+        
+        .test-button:hover {
+            border-color: #007bff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 123, 255, 0.15);
+        }
+        
+        .test-button h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        
+        .test-button p {
+            margin: 0;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .log-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 30px;
+        }
+        
+        .log-section h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+        }
+        
+        .log-content {
+            background: #2d3748;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin: 5px;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #1e7e34;
+            transform: translateY(-2px);
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #138496;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+        
+        .clear-log {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 Тест PostCreateModal</h1>
+            <p>Демонстрация работы модального окна создания постов</p>
+        </div>
+        
+        <div class="test-buttons">
+            <div class="test-button" onclick="testSimpleCreate()">
+                <h3>📝 Простое создание</h3>
+                <p>Открыть модальное окно для создания нового поста</p>
+            </div>
+            
+            <div class="test-button" onclick="testEditMode()">
+                <h3>✏️ Режим редактирования</h3>
+                <p>Открыть модальное окно для редактирования поста</p>
+            </div>
+            
+            <div class="test-button" onclick="testCustomConfig()">
+                <h3>⚙️ Кастомная конфигурация</h3>
+                <p>Тест с пользовательскими настройками</p>
+            </div>
+            
+            <div class="test-button" onclick="testFileUpload()">
+                <h3>📁 Загрузка файлов</h3>
+                <p>Тест обработки загрузки медиа-файлов</p>
+            </div>
+            
+            <div class="test-button" onclick="testFormattingFeatures()">
+                <h3>📝 Функции форматирования</h3>
+                <p>Тест подсказок по разметке и режимов форматирования</p>
+            </div>
+            
+            <div class="test-button" onclick="testUserTags()">
+                <h3>👤 Теги пользователей</h3>
+                <p>Тест вставки тегов {first_name}, {username} и других</p>
+            </div>
+            
+            <div class="test-button" onclick="testGreenButtonIntegration()">
+                <h3>🚀 Интеграция зеленой кнопки</h3>
+                <p>Тест функционала как в админ-панели</p>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin: 30px 0;">
+            <button class="btn btn-info" onclick="loadSections()">🔄 Загрузить разделы</button>
+            <button class="btn btn-warning" onclick="showModalInfo()">ℹ️ Информация о модальном окне</button>
+        </div>
+        
+        <div class="log-section">
+            <h3>📋 Лог событий</h3>
+            <div class="log-content" id="logContent">
+                <div style="color: #68d391;">[INFO] PostCreateModal готов к тестированию</div>
+            </div>
+            <button class="btn btn-secondary clear-log" onclick="clearLog()">🗑️ Очистить лог</button>
+        </div>
+    </div>
+    
+    <!-- Подключение JavaScript -->
+    <script src="js/PostCreateModal.js"></script>
+    
+    <script>
+        let postModal = null;
+        
+        // Функция логирования
+        function log(message, type = 'info') {
+            const logContent = document.getElementById('logContent');
+            const timestamp = new Date().toLocaleTimeString();
+            const colors = {
+                info: '#68d391',
+                error: '#fc8181',
+                warning: '#fbb6ce',
+                success: '#68d391'
+            };
+            
+            const logEntry = document.createElement('div');
+            logEntry.style.color = colors[type] || colors.info;
+            logEntry.textContent = `[${timestamp}] [${type.toUpperCase()}] ${message}`;
+            
+            logContent.appendChild(logEntry);
+            logContent.scrollTop = logContent.scrollHeight;
+        }
+        
+        // Очистка лога
+        function clearLog() {
+            document.getElementById('logContent').innerHTML = '';
+            log('Лог очищен', 'info');
+        }
+        
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            log('Инициализация PostCreateModal...', 'info');
+            
+            postModal = new PostCreateModal({
+                onSave: (formData, isEditMode) => {
+                    log(`Пост ${isEditMode ? 'обновлен' : 'создан'}: ${JSON.stringify(formData, null, 2)}`, 'success');
+                },
+                
+                onCancel: () => {
+                    log('Создание/редактирование поста отменено', 'warning');
+                },
+                
+                onFileUpload: (fileType, file, fileIdField) => {
+                    log(`Загружается файл: ${fileType}, ${file.name}`, 'info');
+                    
+                    // Симуляция загрузки файла
+                    setTimeout(() => {
+                        const fakeFileId = `BAAD${Math.random().toString(36).substr(2, 9)}`;
+                        fileIdField.value = fakeFileId;
+                        fileIdField.title = `File ID: ${fakeFileId}`;
+                        log(`Файл загружен: ${fakeFileId}`, 'success');
+                    }, 1000);
+                }
+            });
+            
+            log('PostCreateModal инициализирован успешно', 'success');
+        });
+        
+        // Тест простого создания
+        function testSimpleCreate() {
+            log('Тест: простое создание поста', 'info');
+            if (postModal) {
+                postModal.openForCreate();
+            } else {
+                log('Ошибка: PostCreateModal не инициализирован', 'error');
+            }
+        }
+        
+        // Тест режима редактирования
+        function testEditMode() {
+            log('Тест: режим редактирования', 'info');
+            if (postModal) {
+                const mockPostData = {
+                    id: 1,
+                    title: "Тестовый пост для редактирования",
+                    text: "Это тестовый пост, который мы будем редактировать",
+                    section_id: 1,
+                    category_id: 1,
+                    photo_file_id: "BAAD123456789",
+                    video_file_id: null,
+                    document_file_id: null,
+                    audio_file_id: null,
+                    voice_file_id: null,
+                    button_text: "Подробнее",
+                    button_url: "https://example.com",
+                    button_callback: "test_callback",
+                    order_index: 1,
+                    is_active: true,
+                    show_favorites_button: true
+                };
+                
+                postModal.openForEdit(mockPostData);
+            } else {
+                log('Ошибка: PostCreateModal не инициализирован', 'error');
+            }
+        }
+        
+        // Тест кастомной конфигурации
+        function testCustomConfig() {
+            log('Тест: кастомная конфигурация', 'info');
+            
+            const customModal = new PostCreateModal({
+                containerId: 'customPostModal',
+                modalTitleId: 'customModalTitle',
+                modalContentId: 'customModalContent',
+                
+                onSave: (formData, isEditMode) => {
+                    log(`Кастомное сохранение: ${isEditMode ? 'редактирование' : 'создание'}`, 'success');
+                    log(`Данные: ${JSON.stringify(formData, null, 2)}`, 'info');
+                },
+                
+                onFileUpload: (fileType, file, fileIdField) => {
+                    log(`Кастомная загрузка файла: ${fileType}`, 'info');
+                    // Симуляция кастомной загрузки
+                    setTimeout(() => {
+                        fileIdField.value = `CUSTOM_${fileType}_${Date.now()}`;
+                        log(`Кастомный File ID: ${fileIdField.value}`, 'success');
+                    }, 500);
+                }
+            });
+            
+            customModal.openForCreate();
+        }
+        
+        // Тест загрузки файлов
+        function testFileUpload() {
+            log('Тест: загрузка файлов', 'info');
+            if (postModal) {
+                postModal.openForCreate();
+                
+                // Симулируем выбор файлов через некоторое время
+                setTimeout(() => {
+                    log('Симуляция выбора файлов...', 'info');
+                    
+                    // Находим поля файлов и симулируем выбор
+                    const fileInputs = document.querySelectorAll('input[type="file"]');
+                    fileInputs.forEach((input, index) => {
+                        setTimeout(() => {
+                            // Создаем fake файл
+                            const fakeFile = new File(['fake content'], `test_file_${index}.jpg`, {
+                                type: 'image/jpeg'
+                            });
+                            
+                            // Симулируем событие change
+                            const event = new Event('change', { bubbles: true });
+                            input.files = [fakeFile];
+                            input.dispatchEvent(event);
+                            
+                            log(`Файл выбран: ${fakeFile.name}`, 'success');
+                        }, index * 500);
+                    });
+                }, 1000);
+            } else {
+                log('Ошибка: PostCreateModal не инициализирован', 'error');
+            }
+        }
+        
+        // Загрузка разделов
+        async function loadSections() {
+            log('Загрузка разделов...', 'info');
+            try {
+                const response = await fetch('/api/sections');
+                if (response.ok) {
+                    const data = await response.json();
+                    log(`Разделы загружены: ${data.sections.length} разделов`, 'success');
+                    log(`Разделы: ${data.sections.map(s => s.title).join(', ')}`, 'info');
+                } else {
+                    log('Ошибка загрузки разделов: ' + response.status, 'error');
+                }
+            } catch (error) {
+                log('Ошибка загрузки разделов: ' + error.message, 'error');
+            }
+        }
+        
+        // Тест функций форматирования
+        function testFormattingFeatures() {
+            log('Тест: функции форматирования', 'info');
+            if (postModal) {
+                const mockPostData = {
+                    id: 1,
+                    title: "Тест форматирования",
+                    text: "<b>Жирный текст</b> и <i>курсив</i>",
+                    section_id: 1,
+                    category_id: 1,
+                    parse_mode: "HTML",
+                    disable_web_page_preview: true,
+                    photo_file_id: null,
+                    video_file_id: null,
+                    document_file_id: null,
+                    audio_file_id: null,
+                    voice_file_id: null,
+                    button_text: "Подробнее",
+                    button_url: "https://example.com",
+                    button_callback: "format_test",
+                    order_index: 1,
+                    is_active: true,
+                    show_favorites_button: true
+                };
+                
+                postModal.openForEdit(mockPostData);
+                
+                // Через некоторое время тестируем подсказки
+                setTimeout(() => {
+                    log('Тестирование подсказок по разметке...', 'info');
+                    
+                    // Симулируем клик по кнопке подсказок
+                    const toggleButton = document.querySelector('.formatting-toggle');
+                    if (toggleButton) {
+                        toggleButton.click();
+                        log('Подсказки по разметке открыты', 'success');
+                        
+                        // Проверяем, что подсказки отображаются
+                        setTimeout(() => {
+                            const content = document.getElementById('formattingContent');
+                            if (content && content.style.display !== 'none') {
+                                log('Подсказки по разметке отображаются корректно', 'success');
+                                
+                                // Проверяем наличие всех секций
+                                const sections = content.querySelectorAll('.formatting-section');
+                                log(`Найдено секций подсказок: ${sections.length}`, 'info');
+                                
+                                // Проверяем примеры
+                                const examples = content.querySelectorAll('.example');
+                                log(`Найдено примеров форматирования: ${examples.length}`, 'info');
+                                
+                                // Проверяем режим форматирования
+                                const parseModeSelect = document.getElementById('parse_mode');
+                                if (parseModeSelect) {
+                                    log(`Выбранный режим форматирования: ${parseModeSelect.value}`, 'info');
+                                }
+                                
+                            } else {
+                                log('Подсказки по разметке не отображаются', 'error');
+                            }
+                        }, 500);
+                    } else {
+                        log('Кнопка подсказок по разметке не найдена', 'error');
+                    }
+                }, 1000);
+            } else {
+                log('PostCreateModal не инициализирован', 'error');
+            }
+        }
+        
+        // Тест тегов пользователей
+        function testUserTags() {
+            log('Тест: теги пользователей', 'info');
+            if (postModal) {
+                postModal.openForCreate();
+                
+                setTimeout(() => {
+                    log('Тестирование вставки тегов пользователей...', 'info');
+                    
+                    const tags = ['{first_name}', '{last_name}', '{username}', '{full_name}', '{mention}', '{@username}'];
+                    const textarea = document.getElementById('text');
+                    
+                    if (textarea) {
+                        // Устанавливаем курсор в начало
+                        textarea.focus();
+                        textarea.setSelectionRange(0, 0);
+                        
+                        // Тестируем каждый тег
+                        tags.forEach((tag, index) => {
+                            setTimeout(() => {
+                                if (window.insertTag) {
+                                    window.insertTag(tag);
+                                    log(`Вставлен тег: ${tag}`, 'success');
+                                } else {
+                                    log(`Функция insertTag не найдена для тега: ${tag}`, 'error');
+                                }
+                            }, index * 500);
+                        });
+                        
+                        // Проверяем результат
+                        setTimeout(() => {
+                            const finalText = textarea.value;
+                            log(`Итоговый текст: ${finalText}`, 'info');
+                            
+                            // Проверяем наличие всех тегов
+                            const missingTags = tags.filter(tag => !finalText.includes(tag));
+                            if (missingTags.length === 0) {
+                                log('Все теги пользователей вставлены успешно', 'success');
+                            } else {
+                                log(`Не вставлены теги: ${missingTags.join(', ')}`, 'error');
+                            }
+                        }, tags.length * 500 + 1000);
+                        
+                    } else {
+                        log('Текстовое поле не найдено', 'error');
+                    }
+                }, 1000);
+            } else {
+                log('PostCreateModal не инициализирован', 'error');
+            }
+        }
+        
+        // Тест интеграции зеленой кнопки
+        function testGreenButtonIntegration() {
+            log('Тест: интеграция зеленой кнопки', 'info');
+            if (postModal) {
+                // Симулируем нажатие зеленой кнопки
+                log('Симуляция нажатия зеленой кнопки "Добавить пост (новая версия)"', 'info');
+                
+                // Используем ту же логику, что и в админ-панели
+                postModal.openForCreate();
+                
+                setTimeout(() => {
+                    log('Проверка функционала модального окна...', 'info');
+                    
+                    // Проверяем наличие всех элементов
+                    const titleField = document.getElementById('title');
+                    const textField = document.getElementById('text');
+                    const parseModeField = document.getElementById('parse_mode');
+                    const sectionField = document.getElementById('section_id');
+                    const categoryField = document.getElementById('category_id');
+                    const tagsButtons = document.querySelectorAll('.tag-button');
+                    const formattingToggle = document.querySelector('.formatting-toggle');
+                    
+                    const checks = [
+                        { name: 'Поле названия', element: titleField },
+                        { name: 'Поле текста', element: textField },
+                        { name: 'Режим форматирования', element: parseModeField },
+                        { name: 'Выбор раздела', element: sectionField },
+                        { name: 'Выбор категории', element: categoryField },
+                        { name: 'Кнопки тегов пользователей', element: tagsButtons.length > 0 ? tagsButtons : null },
+                        { name: 'Кнопка подсказок по разметке', element: formattingToggle }
+                    ];
+                    
+                    let passedChecks = 0;
+                    checks.forEach(check => {
+                        if (check.element) {
+                            log(`✅ ${check.name}: найдено`, 'success');
+                            passedChecks++;
+                        } else {
+                            log(`❌ ${check.name}: не найдено`, 'error');
+                        }
+                    });
+                    
+                    log(`Пройдено проверок: ${passedChecks}/${checks.length}`, passedChecks === checks.length ? 'success' : 'warning');
+                    
+                    if (passedChecks === checks.length) {
+                        log('🎉 Интеграция зеленой кнопки работает корректно!', 'success');
+                    } else {
+                        log('⚠️ Некоторые элементы не найдены', 'warning');
+                    }
+                    
+                }, 1000);
+            } else {
+                log('PostCreateModal не инициализирован', 'error');
+            }
+        }
+        
+        // Информация о модальном окне
+        function showModalInfo() {
+            if (postModal) {
+                log('=== Информация о PostCreateModal ===', 'info');
+                log(`Контейнер: ${postModal.options.containerId}`, 'info');
+                log(`Заголовок: ${postModal.options.modalTitleId}`, 'info');
+                log(`Контент: ${postModal.options.modalContentId}`, 'info');
+                log(`Режим редактирования: ${postModal.isEditMode}`, 'info');
+                log(`Загружено разделов: ${postModal.sections.length}`, 'info');
+                log(`Загружено категорий: ${postModal.categories.length}`, 'info');
+                log('================================', 'info');
+            } else {
+                log('PostCreateModal не инициализирован', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

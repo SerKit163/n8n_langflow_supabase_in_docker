@@ -1,0 +1,387 @@
+/**
+ * Стили для визуального редактора форматирования текста
+ */
+
+/* Основной контейнер редактора */
+.text-format-editor {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+    transition: all 0.2s ease;
+    position: relative;
+}
+
+.text-format-editor:hover {
+    border-color: #007bff;
+}
+
+.text-format-editor:focus-within {
+    border-color: #007bff;
+    box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+}
+
+/* Панель инструментов */
+.format-toolbar {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    padding: 12px;
+    border-bottom: 1px solid #dee2e6;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    min-height: 48px;
+}
+
+/* Кнопки форматирования */
+.format-button {
+    padding: 8px 12px;
+    border: 1px solid #ced4da;
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+    min-width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.format-button:hover {
+    background: #e9ecef;
+    border-color: #adb5bd;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.format-button:active {
+    transform: translateY(0);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+
+.format-button.active {
+    background: #007bff;
+    color: #fff;
+    border-color: #007bff;
+    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.3);
+}
+
+/* Специальные стили для кнопок */
+.format-button[data-format="bold"] {
+    font-weight: 900;
+}
+
+.format-button[data-format="italic"] {
+    font-style: italic;
+}
+
+.format-button[data-format="underline"] {
+    text-decoration: underline;
+}
+
+.format-button[data-format="strikethrough"] {
+    text-decoration: line-through;
+}
+
+.format-button[data-format="code"] {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+}
+
+.format-button[data-format="link"] {
+    font-size: 16px;
+}
+
+.format-button[data-format="header"] {
+    font-weight: bold;
+    font-size: 12px;
+}
+
+/* Селектор формата */
+.format-selector {
+    padding: 6px 12px;
+    border: 1px solid #ced4da;
+    border-radius: 6px;
+    background: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-left: auto;
+}
+
+.format-selector:hover {
+    border-color: #007bff;
+}
+
+.format-selector:focus {
+    outline: none;
+    border-color: #007bff;
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.1);
+}
+
+/* Textarea редактора */
+.format-textarea {
+    width: 100%;
+    min-height: 120px;
+    padding: 16px;
+    border: none;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.5;
+    resize: vertical;
+    background: #fff;
+    color: #333;
+}
+
+.format-textarea:focus {
+    outline: none;
+}
+
+.format-textarea::placeholder {
+    color: #6c757d;
+    font-style: italic;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .format-toolbar {
+        padding: 8px;
+        gap: 6px;
+    }
+    
+    .format-button {
+        padding: 6px 10px;
+        font-size: 12px;
+        min-width: 32px;
+        height: 32px;
+    }
+    
+    .format-textarea {
+        padding: 12px;
+        font-size: 16px; /* Предотвращает зум на iOS */
+    }
+    
+    .format-selector {
+        padding: 4px 8px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .format-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .format-button {
+        flex: 1;
+        min-width: auto;
+    }
+    
+    .format-selector {
+        margin-left: 0;
+        margin-top: 8px;
+    }
+}
+
+/* Анимации */
+.format-button {
+    position: relative;
+    overflow: hidden;
+}
+
+.format-button::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.3s, height 0.3s;
+}
+
+.format-button:active::before {
+    width: 100px;
+    height: 100px;
+}
+
+/* Темная тема (опционально) */
+@media (prefers-color-scheme: dark) {
+    .text-format-editor {
+        background: #2d3748;
+        border-color: #4a5568;
+        color: #e2e8f0;
+    }
+    
+    .format-toolbar {
+        background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%);
+        border-bottom-color: #4a5568;
+    }
+    
+    .format-button {
+        background: #4a5568;
+        border-color: #718096;
+        color: #e2e8f0;
+    }
+    
+    .format-button:hover {
+        background: #718096;
+        border-color: #a0aec0;
+    }
+    
+    .format-button.active {
+        background: #3182ce;
+        border-color: #3182ce;
+    }
+    
+    .format-selector {
+        background: #4a5568;
+        border-color: #718096;
+        color: #e2e8f0;
+    }
+    
+    .format-textarea {
+        background: #2d3748;
+        color: #e2e8f0;
+    }
+    
+    .format-textarea::placeholder {
+        color: #a0aec0;
+    }
+}
+
+/* Состояния загрузки */
+.text-format-editor.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.text-format-editor.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid #007bff;
+    border-top: 2px solid transparent;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    z-index: 1000;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Интеграция с существующими стилями */
+.form-group .text-format-editor {
+    margin-top: 8px;
+}
+
+.modal .text-format-editor {
+    margin: 0;
+}
+
+/* Подсказки */
+.format-hint {
+    position: absolute;
+    bottom: -30px;
+    left: 0;
+    right: 0;
+    background: #333;
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    z-index: 1000;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s ease;
+    pointer-events: none;
+}
+
+.text-format-editor:hover .format-hint {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Специальные эффекты для кнопок */
+.format-button[data-format="bold"]:hover {
+    background: linear-gradient(135deg, #007bff, #0056b3);
+    color: white;
+}
+
+.format-button[data-format="italic"]:hover {
+    background: linear-gradient(135deg, #28a745, #1e7e34);
+    color: white;
+}
+
+.format-button[data-format="underline"]:hover {
+    background: linear-gradient(135deg, #ffc107, #e0a800);
+    color: white;
+}
+
+.format-button[data-format="strikethrough"]:hover {
+    background: linear-gradient(135deg, #dc3545, #c82333);
+    color: white;
+}
+
+.format-button[data-format="code"]:hover {
+    background: linear-gradient(135deg, #6f42c1, #5a32a3);
+    color: white;
+}
+
+.format-button[data-format="link"]:hover {
+    background: linear-gradient(135deg, #17a2b8, #138496);
+    color: white;
+}
+
+.format-button[data-format="header"]:hover {
+    background: linear-gradient(135deg, #fd7e14, #e55100);
+    color: white;
+}
+
+/* Улучшенная типографика */
+.format-textarea {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+    letter-spacing: 0.01em;
+}
+
+/* Поддержка RTL языков */
+.format-textarea[dir="rtl"] {
+    text-align: right;
+}
+
+.format-toolbar[dir="rtl"] {
+    flex-direction: row-reverse;
+}
+
+/* Высокий контраст для доступности */
+@media (prefers-contrast: high) {
+    .text-format-editor {
+        border-width: 3px;
+    }
+    
+    .format-button {
+        border-width: 2px;
+        font-weight: 900;
+    }
+    
+    .format-button.active {
+        background: #000;
+        color: #fff;
+        border-color: #000;
+    }
+}

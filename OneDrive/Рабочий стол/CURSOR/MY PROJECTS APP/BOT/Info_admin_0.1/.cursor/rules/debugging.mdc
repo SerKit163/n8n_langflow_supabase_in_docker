@@ -1,0 +1,262 @@
+---
+description: "Общие правила отладки ошибок в админ-панели"
+---
+
+# 🔧 Общие правила отладки ошибок в админ-панели
+
+## 🎯 Основные принципы отладки
+
+### **Структура проекта**
+Основные файлы для отладки:
+- [main.py](mdc:main.py) - точка входа бота
+- [start_web_admin.py](mdc:start_web_admin.py) - запуск веб-админки
+- [src/info_bot/services/user_service.py](mdc:src/info_bot/services/user_service.py) - сервис пользователей
+- [src/info_bot/api/database_api.py](mdc:src/info_bot/api/database_api.py) - API базы данных
+- [src/info_bot/mini_app/web_api.py](mdc:src/info_bot/mini_app/web_api.py) - веб API
+
+### **Проверка логов**
+```bash
+# Проверьте логи бота
+tail -f logs/info_bot.log
+
+# Или запустите бота с выводом в консоль
+python main.py
+```
+
+## 🚨 Частые ошибки системы
+
+### **Ошибка: "NOT NULL constraint failed"**
+```python
+# При обновлении пользователей всегда проверяйте None значения
+async def get_or_create_user(self, telegram_id: int, is_premium: bool = False, ...):
+    if user:
+        # Обновление дополнительной информации (только если значения не None)
+        if is_premium is not None:
+            user.is_premium = is_premium
+        if can_join_groups is not None:
+            user.can_join_groups = can_join_groups
+```
+
+### **Ошибка: "Port already in use"**
+```bash
+# Остановите все процессы Python
+taskkill /F /IM python.exe
+
+# Проверьте, что порт свободен
+netstat -an | findstr :8084
+```
+
+### **Ошибка: "Database locked"**
+```python
+# Убедитесь, что все сессии БД закрываются правильно
+async with self.db_service.get_session() as session:
+    # работа с БД
+    await session.commit()
+# сессия автоматически закроется
+```
+
+### **Ошибка: "Module not found"**
+```bash
+# Установите недостающие пакеты
+pip install dependency-injector PyJWT aiosqlite
+
+# Проверьте виртуальное окружение
+pip list
+```
+
+## 🔍 Отладка конкретных проблем
+
+### **Отладка команды /start**
+```python
+# В handlers/start.py добавьте логирование
+@router.message(CommandStart())
+async def start_command(message: Message, state: FSMContext):
+    try:
+        logger.info(f"Start command from user {message.from_user.id}")
+        
+        # Получение данных пользователя
+        user_id = message.from_user.id
+        is_premium = getattr(message.from_user, 'is_premium', False)
+        if is_premium is None:
+            is_premium = False
+            
+        logger.info(f"User {user_id} is_premium: {is_premium}")
+        
+        # Регистрация пользователя
+        user = await user_service.get_or_create_user(...)
+        logger.info(f"User {user_id} processed successfully")
+        
+    except Exception as e:
+        logger.error(f"Error in start command: {e}")
+        await message.answer("❌ Произошла ошибка при запуске бота. Попробуйте позже.")
+```
+
+### **Отладка API endpoints**
+```python
+# В web_api.py добавьте логирование
+@app.get("/api/settings/editors")
+async def get_editors(include_inactive: bool = False):
+    try:
+        logger.info(f"Getting editors, include_inactive: {include_inactive}")
+        editors = await self.db_api.get_editors(include_inactive)
+        logger.info(f"Found {len(editors)} editors")
+        return {"editors": editors}
+    except Exception as e:
+        logger.error(f"Error getting editors: {e}")
+        return {"error": str(e)}
+```
+
+### **Отладка отображения редакторов**
+```python
+# Проверьте, что get_editors возвращает только из таблицы admins
+async def get_editors(self, include_inactive: bool = False) -> List[Dict[str, Any]]:
+    try:
+        async with self.db_service.get_session() as session:
+            # ❌ НЕПРАВИЛЬНО: select(User) - возвращает всех пользователей
+            # ✅ ПРАВИЛЬНО: select(Admin) - возвращает только администраторов
+            if include_inactive:
+                query = select(Admin).order_by(Admin.created_at.desc())
+            else:
+                query = select(Admin).where(Admin.is_active == True).order_by(Admin.created_at.desc())
+            
+            result = await session.execute(query)
+            admins = result.scalars().all()
+            
+            logger.info(f"Found {len(admins)} admins in database")
+            return [admin_to_dict(admin) for admin in admins]
+```
+
+## 🔧 Инструменты отладки
+
+### **Скрипт проверки системы**
+```python
+# Создайте check_system.py
+import asyncio
+import sqlite3
+import os
+
+async def check_system():
+    print("🔍 Проверка системы...")
+    
+    # 1. Проверка файлов
+    files_to_check = [
+        'info_bot.db',
+        'main.py',
+        'start_web_admin.py',
+        '.env'
+    ]
+    
+    for file in files_to_check:
+        if os.path.exists(file):
+            print(f"✅ {file} существует")
+        else:
+            print(f"❌ {file} не найден")
+    
+    # 2. Проверка БД
+    try:
+        conn = sqlite3.connect('info_bot.db')
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        tables = [row[0] for row in cursor.fetchall()]
+        print(f"📊 Таблицы в БД: {tables}")
+        
+        # Проверка пользователей
+        cursor.execute("SELECT COUNT(*) FROM users")
+        users_count = cursor.fetchone()[0]
+        print(f"👥 Пользователей: {users_count}")
+        
+        # Проверка админов
+        cursor.execute("SELECT COUNT(*) FROM admins")
+        admins_count = cursor.fetchone()[0]
+        print(f"👑 Админов: {admins_count}")
+        
+        conn.close()
+    except Exception as e:
+        print(f"❌ Ошибка БД: {e}")
+    
+    # 3. Проверка портов
+    import socket
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        result = sock.connect_ex(('localhost', 8084))
+        if result == 0:
+            print("✅ Порт 8084 доступен")
+        else:
+            print("❌ Порт 8084 недоступен")
+        sock.close()
+    except Exception as e:
+        print(f"❌ Ошибка проверки порта: {e}")
+
+if __name__ == "__main__":
+    asyncio.run(check_system())
+```
+
+### **Скрипт исправления БД**
+```python
+# Создайте fix_database.py
+import sqlite3
+
+def fix_database():
+    print("🔧 Исправление базы данных...")
+    
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    # Исправление NULL значений в is_premium
+    cursor.execute("""
+        UPDATE users 
+        SET is_premium = 0 
+        WHERE is_premium IS NULL
+    """)
+    
+    affected_rows = cursor.rowcount
+    print(f"✅ Обновлено {affected_rows} записей в поле is_premium")
+    
+    # Проверка целостности
+    cursor.execute("SELECT COUNT(*) FROM users WHERE is_premium IS NULL")
+    null_count = cursor.fetchone()[0]
+    
+    if null_count == 0:
+        print("✅ Все значения is_premium исправлены")
+    else:
+        print(f"❌ Осталось {null_count} NULL значений")
+    
+    conn.commit()
+    conn.close()
+
+if __name__ == "__main__":
+    fix_database()
+```
+
+## 📋 Чек-лист отладки
+
+### **Перед началом отладки:**
+- [ ] Проверьте логи системы
+- [ ] Убедитесь в доступности сервера
+- [ ] Проверьте состояние базы данных
+- [ ] Проверьте зависимости
+
+### **При ошибках запуска:**
+- [ ] Проверьте .env файл
+- [ ] Убедитесь в правильности токена бота
+- [ ] Проверьте права доступа к файлам
+- [ ] Проверьте свободные порты
+
+### **При ошибках БД:**
+- [ ] Проверьте структуру таблиц
+- [ ] Убедитесь в правильности SQL запросов
+- [ ] Проверьте ограничения NOT NULL
+- [ ] Проверьте целостность данных
+
+### **При ошибках API:**
+- [ ] Проверьте правильность endpoints
+- [ ] Убедитесь в корректности данных
+- [ ] Проверьте CORS настройки
+- [ ] Проверьте права доступа
+
+### **При ошибках фронтенда:**
+- [ ] Откройте DevTools (F12)
+- [ ] Проверьте консоль на ошибки
+- [ ] Убедитесь в правильности API вызовов
+- [ ] Проверьте кэширование браузера

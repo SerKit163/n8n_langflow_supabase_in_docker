@@ -1,0 +1,185 @@
+---
+description: "Правила работы с API endpoints в админ-панели"
+---
+
+# 🔌 API Endpoints в админ-панели
+
+## 🎯 Основные принципы работы с API
+
+### **Структура API endpoints**
+Все API endpoints находятся в [src/info_bot/mini_app/web_api.py](mdc:src/info_bot/mini_app/web_api.py):
+
+- `/api/settings/admins` - получение списка администраторов
+- `/api/settings/editors` - получение списка редакторов (администраторов)
+- `/api/database/overview` - обзор базы данных
+- `/api/stats` - статистика системы
+
+### **Проверка API endpoints**
+```bash
+# Проверьте доступность endpoint
+curl -s http://localhost:8084/api/settings/editors
+
+# Проверьте обзор БД
+curl -s http://localhost:8084/api/database/overview
+
+# Проверьте статистику
+curl -s http://localhost:8084/api/stats
+```
+
+## 🚨 Частые ошибки API
+
+### **Ошибка: "404 Not Found"**
+```python
+# Проверьте правильность URL в admin_panel_improved.html
+const API_BASE = '';  // Должно быть пустой строкой
+const response = await fetch('/api/settings/editors');  // Полный путь
+```
+
+### **Ошибка: "CORS"**
+```python
+# В web_api.py добавьте CORS middleware
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+```
+
+### **Ошибка: "Database API not initialized"**
+```python
+# Проверьте инициализацию в start_web_admin.py
+async def init_app():
+    db_api = DatabaseAPI()
+    await db_api.init()
+    app['db_api'] = db_api
+```
+
+## 🔍 Отладка конкретных endpoints
+
+### **Отладка /api/settings/editors**
+```python
+# В database_api.py метод get_editors должен возвращать только из таблицы admins
+async def get_editors(self, include_inactive: bool = False) -> List[Dict[str, Any]]:
+    try:
+        async with self.db_service.get_session() as session:
+            # Редакторы - это администраторы из таблицы admins
+            # НЕ обычные пользователи из таблицы users
+            if include_inactive:
+                query = select(Admin).order_by(Admin.created_at.desc())
+            else:
+                query = select(Admin).where(Admin.is_active == True).order_by(Admin.created_at.desc())
+            result = await session.execute(query)
+            admins = result.scalars().all()
+            # ... возвращает только администраторов
+```
+
+### **Отладка /api/database/overview**
+```python
+# Проверьте метод get_database_overview в database_api.py
+async def get_database_overview(self) -> Dict[str, Any]:
+    try:
+        tables_info = []
+        for table_name in ['users', 'admins', 'sections', 'categories', 'contents', 'favorites']:
+            count = await self.get_table_count(table_name)
+            tables_info.append({
+                "name": table_name,
+                "count": count,
+                "description": self.get_table_description(table_name)
+            })
+        return {
+            "success": True,
+            "total_tables": len(tables_info),
+            "total_records": sum(t["count"] for t in tables_info),
+            "tables": tables_info
+        }
+```
+
+## 🔧 Инструменты отладки API
+
+### **Тестирование endpoints**
+```python
+# Создайте test_api.py
+import asyncio
+import aiohttp
+
+async def test_api_endpoints():
+    base_url = "http://localhost:8084"
+    endpoints = [
+        "/api/settings/admins",
+        "/api/settings/editors", 
+        "/api/database/overview",
+        "/api/stats"
+    ]
+    
+    async with aiohttp.ClientSession() as session:
+        for endpoint in endpoints:
+            try:
+                async with session.get(f"{base_url}{endpoint}") as response:
+                    data = await response.json()
+                    print(f"✅ {endpoint}: {response.status}")
+                    print(f"   Data: {data}")
+            except Exception as e:
+                print(f"❌ {endpoint}: {e}")
+
+if __name__ == "__main__":
+    asyncio.run(test_api_endpoints())
+```
+
+### **Проверка логики endpoints**
+```python
+# Проверьте, что editors endpoint возвращает только admins
+async def verify_editors_endpoint():
+    # Получите данные из API
+    response = await fetch('/api/settings/editors')
+    editors_data = await response.json()
+    
+    # Получите данные напрямую из БД
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    # Проверьте admins таблицу
+    cursor.execute("SELECT COUNT(*) FROM admins")
+    admins_count = cursor.fetchone()[0]
+    
+    # Проверьте users таблицу
+    cursor.execute("SELECT COUNT(*) FROM users")
+    users_count = cursor.fetchone()[0]
+    
+    print(f"API editors: {len(editors_data['editors'])}")
+    print(f"DB admins: {admins_count}")
+    print(f"DB users: {users_count}")
+    
+    # Editors должны равняться admins, НЕ users
+    assert len(editors_data['editors']) == admins_count
+    assert len(editors_data['editors']) != users_count
+```
+
+## 📋 Чек-лист отладки API
+
+### **Перед началом отладки:**
+- [ ] Проверьте, что сервер запущен (http://localhost:8084)
+- [ ] Убедитесь в правильности URL endpoints
+- [ ] Проверьте CORS настройки
+- [ ] Проверьте инициализацию DatabaseAPI
+
+### **При ошибках 404:**
+- [ ] Проверьте правильность пути в URL
+- [ ] Убедитесь, что endpoint зарегистрирован в FastAPI
+- [ ] Проверьте метод HTTP (GET/POST)
+- [ ] Проверьте параметры запроса
+
+### **При ошибках данных:**
+- [ ] Проверьте логику в database_api.py
+- [ ] Убедитесь в правильности SQL запросов
+- [ ] Проверьте права доступа к БД
+- [ ] Проверьте структуру возвращаемых данных
+
+### **При ошибках CORS:**
+- [ ] Добавьте CORSMiddleware в FastAPI
+- [ ] Проверьте allow_origins настройки
+- [ ] Убедитесь в правильности заголовков
+- [ ] Проверьте методы HTTP

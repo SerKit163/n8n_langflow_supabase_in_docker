@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Отладка зеленой кнопки</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .debug-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        .btn-warning {
+            background: #ffc107;
+            color: black;
+        }
+        .log {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: monospace;
+            font-size: 14px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success { color: #28a745; }
+        .error { color: #dc3545; }
+        .warning { color: #ffc107; }
+        .info { color: #17a2b8; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Отладка зеленой кнопки PostCreateModal</h1>
+    
+    <div class="debug-section">
+        <h2>📋 Диагностика</h2>
+        <button class="btn btn-primary" onclick="checkFiles()">Проверить файлы</button>
+        <button class="btn btn-warning" onclick="checkClasses()">Проверить классы</button>
+        <button class="btn btn-success" onclick="testButton()">Тест кнопки</button>
+        
+        <div id="log" class="log">
+            <div class="info">Готов к диагностике. Нажмите кнопки выше.</div>
+        </div>
+    </div>
+    
+    <div class="debug-section">
+        <h2>🚀 Тестовая кнопка</h2>
+        <button class="btn btn-success" onclick="openPostCreateModal()" style="width: 100%; padding: 15px; font-size: 18px;">
+            🚀 Добавить пост (новая версия)
+        </button>
+    </div>
+    
+    <div class="debug-section">
+        <h2>📊 Статус компонентов</h2>
+        <div id="status"></div>
+    </div>
+    
+    <!-- Подключение файлов PostCreateModal -->
+    <link rel="stylesheet" href="css/PostCreateModal.css">
+    <script src="js/PostCreateModal.js"></script>
+    <script src="js/PostCreateModalExample.js"></script>
+    
+    <script>
+        let postCreateModal = null;
+        
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = type;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            logDiv.appendChild(logEntry);
+            logDiv.scrollTop = logDiv.scrollHeight;
+        }
+        
+        function checkFiles() {
+            log('🔍 Проверка файлов...', 'info');
+            
+            // Проверяем CSS
+            const cssLink = document.querySelector('link[href="css/PostCreateModal.css"]');
+            if (cssLink) {
+                log('✅ CSS файл подключен: css/PostCreateModal.css', 'success');
+            } else {
+                log('❌ CSS файл не подключен', 'error');
+            }
+            
+            // Проверяем JS файлы
+            const jsScripts = document.querySelectorAll('script[src*="PostCreateModal"]');
+            log(`📄 Найдено ${jsScripts.length} JS файлов PostCreateModal`, 'info');
+            
+            jsScripts.forEach((script, index) => {
+                if (script.src.includes('PostCreateModal.js')) {
+                    log('✅ Основной файл: PostCreateModal.js', 'success');
+                } else if (script.src.includes('PostCreateModalExample.js')) {
+                    log('✅ Пример файл: PostCreateModalExample.js', 'success');
+                }
+            });
+        }
+        
+        function checkClasses() {
+            log('🔍 Проверка классов JavaScript...', 'info');
+            
+            // Проверяем PostCreateModal
+            if (typeof PostCreateModal !== 'undefined') {
+                log('✅ Класс PostCreateModal найден', 'success');
+                
+                // Проверяем методы
+                const methods = ['openForCreate', 'openForEdit', 'close', 'toggleFormattingHelp', 'insertTag'];
+                methods.forEach(method => {
+                    if (typeof PostCreateModal.prototype[method] === 'function') {
+                        log(`✅ Метод ${method} доступен`, 'success');
+                    } else {
+                        log(`❌ Метод ${method} не найден`, 'error');
+                    }
+                });
+            } else {
+                log('❌ Класс PostCreateModal не найден', 'error');
+            }
+            
+            // Проверяем глобальные функции
+            if (typeof window.toggleFormattingHelp === 'function') {
+                log('✅ Глобальная функция toggleFormattingHelp найдена', 'success');
+            } else {
+                log('❌ Глобальная функция toggleFormattingHelp не найдена', 'error');
+            }
+            
+            if (typeof window.insertTag === 'function') {
+                log('✅ Глобальная функция insertTag найдена', 'success');
+            } else {
+                log('❌ Глобальная функция insertTag не найдена', 'error');
+            }
+        }
+        
+        function testButton() {
+            log('🧪 Тестирование кнопки...', 'info');
+            
+            // Инициализируем PostCreateModal если не инициализирован
+            if (!postCreateModal && typeof PostCreateModal !== 'undefined') {
+                log('🔧 Инициализация PostCreateModal...', 'info');
+                
+                try {
+                    postCreateModal = new PostCreateModal({
+                        containerId: 'postCreateModal',
+                        modalTitleId: 'postModalTitle',
+                        modalContentId: 'postModalContent',
+                        
+                        onSave: (formData, isEditMode) => {
+                            log(`💾 Сохранение поста: ${JSON.stringify(formData)}`, 'success');
+                        },
+                        
+                        onCancel: () => {
+                            log('❌ Создание поста отменено', 'warning');
+                        }
+                    });
+                    
+                    log('✅ PostCreateModal инициализирован успешно', 'success');
+                } catch (error) {
+                    log(`❌ Ошибка инициализации: ${error.message}`, 'error');
+                    console.error('Ошибка инициализации PostCreateModal:', error);
+                }
+            }
+            
+            // Обновляем статус
+            updateStatus();
+        }
+        
+        function openPostCreateModal() {
+            log('🚀 Нажата зеленая кнопка!', 'info');
+            
+            if (typeof PostCreateModal === 'undefined') {
+                log('❌ Класс PostCreateModal не найден!', 'error');
+                return;
+            }
+            
+            if (!postCreateModal) {
+                log('⚠️ PostCreateModal не инициализирован, инициализируем...', 'warning');
+                testButton();
+            }
+            
+            if (postCreateModal && typeof postCreateModal.openForCreate === 'function') {
+                log('✅ Открываем модальное окно...', 'success');
+                try {
+                    postCreateModal.openForCreate();
+                    log('✅ Модальное окно открыто!', 'success');
+                } catch (error) {
+                    log(`❌ Ошибка открытия: ${error.message}`, 'error');
+                    console.error('Ошибка открытия модального окна:', error);
+                }
+            } else {
+                log('❌ PostCreateModal не готов к работе', 'error');
+            }
+        }
+        
+        function updateStatus() {
+            const statusDiv = document.getElementById('status');
+            const status = {
+                'PostCreateModal класс': typeof PostCreateModal !== 'undefined' ? '✅ Загружен' : '❌ Не найден',
+                'PostCreateModal экземпляр': postCreateModal ? '✅ Инициализирован' : '❌ Не инициализирован',
+                'toggleFormattingHelp': typeof window.toggleFormattingHelp === 'function' ? '✅ Доступна' : '❌ Не найдена',
+                'insertTag': typeof window.insertTag === 'function' ? '✅ Доступна' : '❌ Не найдена',
+                'CSS файл': document.querySelector('link[href="css/PostCreateModal.css"]') ? '✅ Подключен' : '❌ Не подключен'
+            };
+            
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            html += '<tr style="background: #f8f9fa;"><th style="padding: 8px; text-align: left;">Компонент</th><th style="padding: 8px; text-align: left;">Статус</th></tr>';
+            
+            Object.entries(status).forEach(([component, status]) => {
+                const rowClass = status.includes('✅') ? 'background: #d4edda;' : 'background: #f8d7da;';
+                html += `<tr style="${rowClass}">`;
+                html += `<td style="padding: 8px; border: 1px solid #dee2e6;">${component}</td>`;
+                html += `<td style="padding: 8px; border: 1px solid #dee2e6;">${status}</td>`;
+                html += '</tr>';
+            });
+            
+            html += '</table>';
+            statusDiv.innerHTML = html;
+        }
+        
+        // Автоматическая проверка при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            log('📄 Страница загружена', 'info');
+            setTimeout(() => {
+                checkFiles();
+                checkClasses();
+                updateStatus();
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

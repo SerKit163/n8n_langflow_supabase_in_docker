@@ -1,0 +1,271 @@
+---
+description: "API Server development patterns and requirements for full-stack applications with database integration"
+alwaysApply: true
+---
+
+# 🚀 API Server Development Patterns
+
+## 🎯 Критически важно: API Server vs Live Server
+
+### ❌ **НЕ ИСПОЛЬЗУЙТЕ Live Server для разработки с бэкендом!**
+
+**Live Server (порт 5500)** - это **ТОЛЬКО** статический файловый сервер:
+- ✅ Показывает HTML, CSS, JS файлы
+- ❌ **НЕ имеет доступа к базе данных**
+- ❌ **НЕ может выполнять Python код**
+- ❌ **НЕ имеет API endpoints**
+- ❌ **НЕ может обрабатывать POST/PUT/DELETE запросы**
+
+### ✅ **ВСЕГДА используйте API Server для полнофункциональных приложений!**
+
+**API Server** - это полноценный веб-сервер с бэкендом:
+- ✅ **Подключен к базе данных**
+- ✅ **Имеет API endpoints** (`/api/sections`, `/api/users`, etc.)
+- ✅ **Может обрабатывать данные**
+- ✅ **Поддерживает все HTTP методы**
+- ✅ **Имеет middleware и аутентификацию**
+
+## 🏗️ Обязательная структура для API Server проектов
+
+### **При создании нового проекта ВСЕГДА создавайте:**
+
+```
+project/
+├── main.py                 # Основное приложение
+├── start_api_server.py     # 🚨 ОБЯЗАТЕЛЬНО: Запуск API сервера
+├── start_web_admin.py      # 🚨 ОБЯЗАТЕЛЬНО: Альтернативный запуск
+├── requirements.txt        # Зависимости
+├── .env                    # Конфигурация
+├── src/
+│   ├── api/               # API endpoints
+│   ├── database/          # Модели и сервисы БД
+│   ├── services/          # Бизнес-логика
+│   └── handlers/          # Обработчики (для ботов)
+├── static/                # Статические файлы
+│   ├── css/
+│   ├── js/
+│   └── images/
+└── templates/             # HTML шаблоны (если нужно)
+```
+
+## 📝 Обязательный файл: start_api_server.py
+
+### **Шаблон для создания API Server:**
+
+```python
+#!/usr/bin/env python3
+"""
+🚀 API Server для разработки
+ОБЯЗАТЕЛЬНО используйте этот файл для запуска приложений с бэкендом!
+"""
+
+import asyncio
+import logging
+import uvicorn
+from pathlib import Path
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+# Настройка логирования
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+def create_app() -> FastAPI:
+    """Создание FastAPI приложения"""
+    app = FastAPI(
+        title="API Server",
+        description="Полнофункциональный API сервер с базой данных",
+        version="1.0.0"
+    )
+    
+    # CORS middleware для фронтенда
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://localhost:3000", "http://localhost:5500", "http://127.0.0.1:5500"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    
+    # Статические файлы
+    app.mount("/static", StaticFiles(directory="static"), name="static")
+    
+    # API endpoints
+    @app.get("/")
+    async def root():
+        return {"message": "API Server запущен", "status": "OK"}
+    
+    @app.get("/api/health")
+    async def health_check():
+        return {"status": "healthy", "database": "connected"}
+    
+    # Добавьте ваши API endpoints здесь
+    # @app.get("/api/users")
+    # @app.post("/api/sections")
+    # etc.
+    
+    return app
+
+async def main():
+    """Основная функция запуска"""
+    try:
+        app = create_app()
+        
+        logger.info("🚀 Запуск API Server...")
+        logger.info("📍 Адрес: http://localhost:8084")
+        logger.info("🔧 API: http://localhost:8084/api/")
+        logger.info("📱 Статические файлы: http://localhost:8084/static/")
+        
+        # Запуск сервера
+        config = uvicorn.Config(
+            app=app,
+            host="0.0.0.0",
+            port=8084,
+            log_level="info",
+            access_log=True,
+            reload=True  # Автоперезагрузка при изменении кода
+        )
+        
+        server = uvicorn.Server(config)
+        await server.serve()
+        
+    except KeyboardInterrupt:
+        logger.info("⏹️ Остановка сервера...")
+    except Exception as e:
+        logger.error(f"❌ Ошибка запуска сервера: {e}")
+        raise
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+## 🎯 Правила разработки
+
+### **1. Всегда создавайте API Server при старте проекта:**
+
+```bash
+# При создании нового проекта:
+touch start_api_server.py
+touch requirements.txt
+mkdir -p src/api src/database src/services static/css static/js
+```
+
+### **2. Запускайте ТОЛЬКО API Server для разработки:**
+
+```bash
+# ✅ ПРАВИЛЬНО:
+python start_api_server.py
+
+# ❌ НЕПРАВИЛЬНО:
+# Live Server в VS Code
+# Простое открытие HTML файла
+# Статические серверы без бэкенда
+```
+
+### **3. Проверяйте работоспособность API:**
+
+```bash
+# Проверка здоровья API
+curl http://localhost:8084/api/health
+
+# Проверка статических файлов
+curl http://localhost:8084/static/css/styles.css
+```
+
+### **4. Настройка CORS для фронтенда:**
+
+```python
+# Всегда добавляйте CORS для разработки
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:3000",    # React dev server
+        "http://localhost:5500",    # Live Server (если нужен)
+        "http://127.0.0.1:5500",   # Live Server альтернативный
+        "http://localhost:8080",    # Vue dev server
+        "http://localhost:4200",    # Angular dev server
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+```
+
+## 🚨 Типичные ошибки и решения
+
+### **Ошибка: "Failed to fetch" в браузере**
+- **Причина**: Используете Live Server вместо API Server
+- **Решение**: Запустите `python start_api_server.py`
+
+### **Ошибка: "404 Not Found" для API endpoints**
+- **Причина**: API endpoints не определены в сервере
+- **Решение**: Добавьте endpoints в `create_app()`
+
+### **Ошибка: "CORS policy" в браузере**
+- **Причина**: CORS не настроен или неправильные origins
+- **Решение**: Добавьте ваш домен в `allow_origins`
+
+### **Ошибка: "Database connection failed"**
+- **Причина**: База данных не инициализирована
+- **Решение**: Добавьте инициализацию БД в `create_app()`
+
+## 📋 Чек-лист для новых проектов
+
+### **При создании нового проекта:**
+
+- [ ] Создать `start_api_server.py` с базовым FastAPI приложением
+- [ ] Создать `requirements.txt` с необходимыми зависимостями
+- [ ] Настроить CORS middleware
+- [ ] Добавить статические файлы (`/static`)
+- [ ] Создать базовые API endpoints (`/api/health`)
+- [ ] Настроить логирование
+- [ ] Добавить обработку ошибок
+- [ ] Создать `.env` файл для конфигурации
+- [ ] Настроить подключение к базе данных
+- [ ] Добавить автоперезагрузку для разработки (`reload=True`)
+
+### **При разработке:**
+
+- [ ] Запускать ТОЛЬКО `python start_api_server.py`
+- [ ] НЕ использовать Live Server для тестирования
+- [ ] Проверять API через `curl` или Postman
+- [ ] Тестировать статические файлы через `/static/`
+- [ ] Проверять CORS настройки
+- [ ] Логировать все важные операции
+- [ ] Обрабатывать ошибки gracefully
+
+## 🎯 Итоговые правила
+
+1. **🚨 НИКОГДА не используйте Live Server для приложений с бэкендом**
+2. **✅ ВСЕГДА создавайте `start_api_server.py` при старте проекта**
+3. **✅ ВСЕГДА запускайте API Server для разработки**
+4. **✅ ВСЕГДА настраивайте CORS для фронтенда**
+5. **✅ ВСЕГДА проверяйте работоспособность API endpoints**
+6. **✅ ВСЕГДА логируйте важные операции**
+7. **✅ ВСЕГДА обрабатывайте ошибки gracefully**
+
+## 📚 Примеры использования
+
+### **Telegram Bot + Web Admin:**
+```bash
+python start_api_server.py  # API Server на порту 8084
+python main.py              # Telegram Bot
+```
+
+### **React + FastAPI:**
+```bash
+python start_api_server.py  # API Server на порту 8084
+npm start                   # React dev server на порту 3000
+```
+
+### **Vue + FastAPI:**
+```bash
+python start_api_server.py  # API Server на порту 8084
+npm run serve              # Vue dev server на порту 8080
+```
+
+**Помните: API Server - это основа полнофункционального приложения! 🚀**

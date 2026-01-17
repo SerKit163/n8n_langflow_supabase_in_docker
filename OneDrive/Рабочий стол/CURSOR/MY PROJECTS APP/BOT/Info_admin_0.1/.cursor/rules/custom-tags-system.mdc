@@ -1,0 +1,48 @@
+---
+description: "Custom tags system implementation and usage"
+---
+
+# Custom Tags System
+
+## Overview
+The custom tags system allows administrators to create reusable content snippets that can be inserted into posts and messages.
+
+## Database Model
+Located in [src/info_bot/database/models.py](mdc:src/info_bot/database/models.py):
+```python
+class CustomTag(Base):
+    tag_name: str      # Technical key (e.g., "phone")
+    tag_value: str     # Actual value (e.g., "89053000317")
+    display_name: str  # Russian display name (e.g., "Телефон")
+    description: str   # Optional description
+    is_active: bool    # Active status
+```
+
+## Frontend Implementation
+- TagManager class in [js/tag_manager.js](mdc:js/tag_manager.js)
+- CSS styles in [css/tag_manager.css](mdc:css/tag_manager.css)
+- Integration in admin panel and post creation
+
+## Key Features
+1. **CRUD Operations**: Create, read, update, delete tags
+2. **Transliteration**: Convert Russian display names to Latin tag names
+3. **Value Insertion**: Insert tag values (not keys) into text
+4. **Multiple Instances**: Separate instances for settings and post creation
+5. **Auto-sync**: Changes sync across all TagManager instances
+
+## Usage Patterns
+- **Creation**: Use blue "➕ Добавить тег" button
+- **Editing**: Click ✏️ button on any tag
+- **Deletion**: Click 🗑️ button with confirmation
+- **Insertion**: Click on tag to insert value into textarea
+
+## API Endpoints
+- `GET /api/tags` - List all tags
+- `POST /api/tags` - Create new tag
+- `PUT /api/tags/{id}` - Update tag
+- `DELETE /api/tags/{id}` - Delete tag
+
+## Integration Points
+- Settings page: Tag management interface
+- Post creation: Tag insertion functionality
+- Welcome messages: Future integration planned

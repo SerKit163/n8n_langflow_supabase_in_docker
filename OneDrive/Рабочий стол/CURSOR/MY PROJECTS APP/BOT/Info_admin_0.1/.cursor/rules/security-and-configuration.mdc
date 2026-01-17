@@ -1,0 +1,62 @@
+---
+description: "Security considerations and configuration management"
+---
+
+# Security and Configuration
+
+## Environment Variables
+Configuration stored in `.env` file:
+- `BOT_TOKEN` - Telegram bot token
+- `ADMIN_PASSWORD` - Admin panel password
+- `DATABASE_URL` - Database connection string
+- `SECRET_KEY` - Session encryption key
+
+## Security Best Practices
+
+### Bot Security
+- Validate all user input
+- Use proper authentication for admin functions
+- Implement rate limiting
+- Secure bot token storage
+
+### Web Admin Security
+- Password protection for admin panel
+- Session management with secure cookies
+- Input validation on all forms
+- CORS configuration for API endpoints
+
+### Database Security
+- Use parameterized queries (SQLAlchemy ORM)
+- Validate all data before storage
+- Implement proper access controls
+- Regular database backups
+
+## Configuration Management
+- Environment-specific configurations
+- Secure credential storage
+- Configuration validation on startup
+- Fallback configurations for missing values
+
+## API Security
+- Input validation with Pydantic models
+- Error handling without information leakage
+- Rate limiting for API endpoints
+- Proper HTTP status codes
+
+## File Upload Security
+- File type validation
+- Size limits
+- Secure file storage
+- Bot token protection
+
+## Session Management
+- Secure session cookies
+- Session timeout handling
+- Proper logout functionality
+- CSRF protection where applicable
+
+## Logging and Monitoring
+- Structured logging
+- Error tracking
+- Performance monitoring
+- Security event logging

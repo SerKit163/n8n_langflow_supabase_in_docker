@@ -1,0 +1,7 @@
+{
+  "section_id": 1,
+  "title": "Test Content",
+  "text": "This is test content",
+  "is_active": true,
+  "show_favorites_button": true
+}

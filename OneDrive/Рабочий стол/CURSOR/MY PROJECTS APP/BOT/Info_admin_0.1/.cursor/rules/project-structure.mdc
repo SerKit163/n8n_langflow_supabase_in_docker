@@ -1,0 +1,82 @@
+---
+alwaysApply: true
+---
+
+# 🏗️ Структура проекта Info Bot
+
+## 📁 Основные директории и файлы
+
+### **Корневые файлы**
+- [main.py](mdc:main.py) - точка входа для запуска бота
+- [start_web_admin.py](mdc:start_web_admin.py) - запуск веб-админки
+- [requirements.txt](mdc:requirements.txt) - зависимости Python
+- [.env](mdc:.env) - конфигурация (токен бота, админы)
+- [info_bot.db](mdc:info_bot.db) - база данных SQLite
+
+### **Админ-панель (HTML)**
+- [admin_panel_improved.html](mdc:admin_panel_improved.html) - основная админ-панель
+- [welcome_setup.html](mdc:welcome_setup.html) - страница первоначальной настройки
+- [admin_login.html](mdc:admin_login.html) - страница входа
+
+### **Исходный код (src/)**
+- [src/info_bot/services/user_service.py](mdc:src/info_bot/services/user_service.py) - сервис пользователей
+- [src/info_bot/services/config_service.py](mdc:src/info_bot/services/config_service.py) - сервис конфигурации
+- [src/info_bot/api/database_api.py](mdc:src/info_bot/api/database_api.py) - API базы данных
+- [src/info_bot/mini_app/web_api.py](mdc:src/info_bot/mini_app/web_api.py) - веб API
+- [src/info_bot/handlers/start.py](mdc:src/info_bot/handlers/start.py) - обработчик команды /start
+- [src/info_bot/database/models.py](mdc:src/info_bot/database/models.py) - модели базы данных
+
+## 🎯 Ключевые концепции
+
+### **Архитектура системы**
+1. **Telegram Bot** - основной бот для пользователей
+2. **Web Admin Panel** - веб-интерфейс для администраторов
+3. **SQLite Database** - хранение данных
+4. **FastAPI** - веб-сервер для админ-панели
+
+### **Основные таблицы БД**
+- `users` - пользователи бота
+- `admins` - администраторы/редакторы
+- `sections` - разделы контента
+- `categories` - категории контента
+- `contents` - контент
+- `favorites` - избранное пользователей
+
+### **API Endpoints**
+- `/api/settings/admins` - список администраторов
+- `/api/settings/editors` - список редакторов (администраторов)
+- `/api/database/overview` - обзор базы данных
+- `/api/stats` - статистика системы
+
+## 🔧 Запуск системы
+
+### **Запуск бота**
+```bash
+python main.py
+```
+
+### **Запуск веб-админки**
+```bash
+python start_web_admin.py
+```
+
+### **Доступ к админ-панели**
+- URL: http://localhost:8084
+- Авторизация: через Telegram ID администраторов
+
+## 🚨 Важные особенности
+
+### **Разделение пользователей и администраторов**
+- **Пользователи** (`users`) - все пользователи бота
+- **Администраторы** (`admins`) - только администраторы/редакторы
+- **Endpoint `/api/settings/editors`** должен возвращать только из таблицы `admins`
+
+### **Обработка команды /start**
+- При первом запуске создается запись в таблице `users`
+- При повторном запуске обновляется существующая запись
+- Поле `is_premium` не должно быть `None` (ограничение NOT NULL)
+
+### **Конфигурация**
+- Токен бота хранится в таблице `bot_settings`
+- ID администраторов хранятся в таблице `admins`
+- Настройки можно изменить через веб-админку

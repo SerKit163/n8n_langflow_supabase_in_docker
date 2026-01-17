@@ -1,0 +1,36 @@
+---
+alwaysApply: true
+description: "Project overview and main entry points"
+---
+
+# Info Bot Project Overview
+
+This is a Telegram bot with web admin panel for content management. The project includes:
+
+## Main Entry Points
+- [main.py](mdc:main.py) - Telegram bot startup with database configuration
+- [start_web_admin.py](mdc:start_web_admin.py) - Web admin panel startup on port 8084
+- [admin_panel_improved.html](mdc:admin_panel_improved.html) - Main web admin interface
+
+## Project Structure
+- `src/info_bot/` - Core bot functionality
+- `src/info_bot/database/` - Database models and services
+- `src/info_bot/mini_app/` - Web admin panel API
+- `src/info_bot/handlers/` - Telegram bot handlers
+- `css/` and `js/` - Frontend assets
+- `info_bot.db` - SQLite database
+
+## Key Features
+- Content management with sections and categories
+- User favorites system
+- Custom tags with CRUD operations
+- Welcome messages
+- Contact buttons with FSM
+- Media file management
+- Analytics and user tracking
+
+## Database
+SQLite database with models in [src/info_bot/database/models.py](mdc:src/info_bot/database/models.py)
+
+## Configuration
+Environment variables loaded from `.env` file

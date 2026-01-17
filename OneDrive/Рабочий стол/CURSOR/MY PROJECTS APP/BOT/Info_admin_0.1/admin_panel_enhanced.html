@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Info Bot - Админ панель</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-card p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.5rem;
+        }
+
+        .section-list {
+            list-style: none;
+        }
+
+        .section-item {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .section-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .section-info h4 {
+            margin-bottom: 5px;
+            color: #333;
+        }
+
+        .section-info p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .section-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            margin: 5% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #000;
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            border-bottom-color: #667eea;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .sections-controls {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .sections-controls label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .pagination-info {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .pagination-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 0.8rem;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+
+        .status.active {
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .status.inactive {
+            color: #dc3545;
+            font-weight: 600;
+        }
+
+        .section-item {
+            cursor: move;
+            transition: all 0.3s ease;
+        }
+
+        .section-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-item[draggable="true"]:hover {
+            cursor: grab;
+        }
+
+        .section-item[draggable="true"]:active {
+            cursor: grabbing;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .container {
+                padding: 10px;
+            }
+
+            .pagination {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+
+            .section-actions {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 Info Bot - Админ панель</h1>
+            <p>Управление ботом и контентом</p>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <h3 id="usersCount">-</h3>
+                <p>👥 Пользователи</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="sectionsCount">-</h3>
+                <p>📂 Разделы</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="contentsCount">-</h3>
+                <p>📄 Контент</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="activeUsersCount">-</h3>
+                <p>🟢 Активные</p>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="panel">
+                <h2>📂 Управление разделами</h2>
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('sections')">Разделы</div>
+                    <div class="tab" onclick="switchTab('addSection')">Добавить</div>
+                </div>
+                
+                <div class="tab-content active" id="sections">
+                    <div class="sections-controls">
+                        <label>
+                            <input type="checkbox" id="showInactive" onchange="toggleInactiveFilter()">
+                            Показать неактивные разделы
+                        </label>
+                    </div>
+                    <div id="sectionsList" class="loading">Загрузка разделов...</div>
+                    <div id="paginationInfo"></div>
+                </div>
+                
+                <div class="tab-content" id="addSection">
+                    <form id="addSectionForm">
+                        <div class="form-group">
+                            <label for="sectionTitle">Название раздела</label>
+                            <input type="text" id="sectionTitle" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sectionDescription">Описание</label>
+                            <textarea id="sectionDescription" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="sectionEmoji">Эмодзи</label>
+                            <input type="text" id="sectionEmoji" placeholder="📂">
+                        </div>
+                        <div class="form-group">
+                            <label for="sectionButtonText">Текст кнопки</label>
+                            <input type="text" id="sectionButtonText" placeholder="Автоматически = название">
+                        </div>
+                        <div class="form-group">
+                            <label for="sectionButtonEmoji">Эмодзи кнопки</label>
+                            <input type="text" id="sectionButtonEmoji" placeholder="Автоматически = эмодзи раздела">
+                        </div>
+                        <div class="form-group">
+                            <label for="sectionOrder">Порядок</label>
+                            <input type="number" id="sectionOrder" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="sectionActive" checked> Активный раздел
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Создать раздел</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>📊 Аналитика</h2>
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('analytics')">Общая</div>
+                    <div class="tab" onclick="switchTab('users')">Пользователи</div>
+                </div>
+                
+                <div class="tab-content active" id="analytics">
+                    <div id="analyticsContent">
+                        <div class="stat-card">
+                            <h3 id="totalViews">-</h3>
+                            <p>👁️ Просмотры</p>
+                        </div>
+                        <div class="stat-card">
+                            <h3 id="popularSection">-</h3>
+                            <p>🔥 Популярный раздел</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="tab-content" id="users">
+                    <div id="usersList" class="loading">Загрузка пользователей...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно для редактирования раздела -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Редактировать раздел</h2>
+            <form id="editSectionForm">
+                <input type="hidden" id="editSectionId">
+                <div class="form-group">
+                    <label for="editSectionTitle">Название</label>
+                    <input type="text" id="editSectionTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="editSectionDescription">Описание</label>
+                    <textarea id="editSectionDescription" rows="3"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="editSectionEmoji">Эмодзи</label>
+                    <input type="text" id="editSectionEmoji">
+                </div>
+                <div class="form-group">
+                    <label for="editSectionOrder">Порядок</label>
+                    <input type="number" id="editSectionOrder">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="editSectionActive"> Активный
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <button type="button" class="btn btn-secondary" onclick="closeModal()">Отмена</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // API базовый URL
+        const API_BASE = '/api';
+
+        // Загрузка статистики
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                const data = await response.json();
+                
+                document.getElementById('usersCount').textContent = data.users || 0;
+                document.getElementById('sectionsCount').textContent = data.sections || 0;
+                document.getElementById('contentsCount').textContent = data.contents || 0;
+                document.getElementById('activeUsersCount').textContent = data.active_users || 0;
+                document.getElementById('totalViews').textContent = data.total_views || 0;
+                document.getElementById('popularSection').textContent = data.popular_section || 'Нет данных';
+            } catch (error) {
+                console.error('Ошибка загрузки статистики:', error);
+            }
+        }
+
+        // Переменные для пагинации
+        let currentPage = 1;
+        const itemsPerPage = 5;
+        let totalPages = 1;
+
+        // Загрузка разделов с пагинацией
+        async function loadSections(page = 1, includeInactive = false) {
+            try {
+                const response = await fetch(`${API_BASE}/sections?page=${page}&per_page=${itemsPerPage}&include_inactive=${includeInactive}`);
+                const data = await response.json();
+                
+                const sectionsList = document.getElementById('sectionsList');
+                const paginationInfo = document.getElementById('paginationInfo');
+                
+                if (data.sections.length === 0) {
+                    sectionsList.innerHTML = '<p>Разделы не найдены</p>';
+                    paginationInfo.innerHTML = '';
+                    return;
+                }
+                
+                // Обновляем информацию о пагинации
+                currentPage = data.pagination.page;
+                totalPages = data.pagination.total_pages;
+                
+                // Отображаем разделы
+                sectionsList.innerHTML = data.sections.map(section => `
+                    <div class="section-item" data-section-id="${section.id}" draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)">
+                        <div class="section-info">
+                            <h4>${section.emoji || '📂'} ${section.title}</h4>
+                            <p>${section.description || 'Без описания'}</p>
+                            <small>
+                                Порядок: ${section.order_index} | 
+                                <span class="status ${section.is_active ? 'active' : 'inactive'}">
+                                    ${section.is_active ? '✅ Активен' : '❌ Неактивен'}
+                                </span> | 
+                                Контент: ${section.content_count || 0}
+                            </small>
+                        </div>
+                        <div class="section-actions">
+                            <button class="btn btn-sm ${section.is_active ? 'btn-warning' : 'btn-success'}" 
+                                    onclick="toggleSectionStatus(${section.id})">
+                                ${section.is_active ? 'Выключить' : 'Включить'}
+                            </button>
+                            <button class="btn btn-sm btn-primary" onclick="editSection(${section.id})">Редактировать</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteSection(${section.id})">Удалить</button>
+                        </div>
+                    </div>
+                `).join('');
+                
+                // Обновляем пагинацию
+                updatePagination(data.pagination);
+                
+            } catch (error) {
+                console.error('Ошибка загрузки разделов:', error);
+                document.getElementById('sectionsList').innerHTML = '<div class="error">Ошибка загрузки разделов</div>';
+            }
+        }
+
+        // Загрузка пользователей
+        async function loadUsers() {
+            try {
+                const response = await fetch(`${API_BASE}/users`);
+                const users = await response.json();
+                
+                const usersList = document.getElementById('usersList');
+                if (users.length === 0) {
+                    usersList.innerHTML = '<p>Пользователи не найдены</p>';
+                    return;
+                }
+                
+                usersList.innerHTML = users.map(user => `
+                    <div class="section-item">
+                        <div class="section-info">
+                            <h4>${user.first_name} ${user.last_name || ''}</h4>
+                            <p>@${user.username || 'без username'} | ID: ${user.telegram_id}</p>
+                            <small>Регистрация: ${new Date(user.created_at).toLocaleDateString()}</small>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Ошибка загрузки пользователей:', error);
+                document.getElementById('usersList').innerHTML = '<div class="error">Ошибка загрузки пользователей</div>';
+            }
+        }
+
+        // Создание раздела
+        document.getElementById('addSectionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                title: document.getElementById('sectionTitle').value,
+                description: document.getElementById('sectionDescription').value,
+                emoji: document.getElementById('sectionEmoji').value,
+                button_text: document.getElementById('sectionButtonText').value || document.getElementById('sectionTitle').value,
+                button_emoji: document.getElementById('sectionButtonEmoji').value || document.getElementById('sectionEmoji').value,
+                order_index: parseInt(document.getElementById('sectionOrder').value) || 0,
+                is_active: document.getElementById('sectionActive').checked
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/sections`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.ok) {
+                    document.getElementById('addSectionForm').reset();
+                    loadSections(currentPage);
+                    loadStats();
+                    showMessage('Раздел успешно создан!', 'success');
+                } else {
+                    const errorData = await response.json();
+                    showMessage(`Ошибка создания раздела: ${errorData.detail || 'Неизвестная ошибка'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка создания раздела:', error);
+                showMessage('Ошибка создания раздела', 'error');
+            }
+        });
+
+        // Редактирование раздела
+        async function editSection(sectionId) {
+            try {
+                const response = await fetch(`${API_BASE}/sections/${sectionId}`);
+                const section = await response.json();
+                
+                document.getElementById('editSectionId').value = section.id;
+                document.getElementById('editSectionTitle').value = section.title;
+                document.getElementById('editSectionDescription').value = section.description || '';
+                document.getElementById('editSectionEmoji').value = section.emoji || '';
+                document.getElementById('editSectionOrder').value = section.order_index;
+                document.getElementById('editSectionActive').checked = section.is_active;
+                
+                document.getElementById('editModal').style.display = 'block';
+            } catch (error) {
+                console.error('Ошибка загрузки раздела:', error);
+                showMessage('Ошибка загрузки раздела', 'error');
+            }
+        }
+
+        // Сохранение изменений раздела
+        document.getElementById('editSectionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const sectionId = document.getElementById('editSectionId').value;
+            const formData = {
+                title: document.getElementById('editSectionTitle').value,
+                description: document.getElementById('editSectionDescription').value,
+                emoji: document.getElementById('editSectionEmoji').value,
+                order_index: parseInt(document.getElementById('editSectionOrder').value),
+                is_active: document.getElementById('editSectionActive').checked
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/sections/${sectionId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+                
+                if (response.ok) {
+                    closeModal();
+                    loadSections();
+                    loadStats();
+                    showMessage('Раздел успешно обновлен!', 'success');
+                } else {
+                    showMessage('Ошибка обновления раздела', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка обновления раздела:', error);
+                showMessage('Ошибка обновления раздела', 'error');
+            }
+        });
+
+        // Удаление раздела
+        async function deleteSection(sectionId) {
+            if (!confirm('Вы уверены, что хотите удалить этот раздел?')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/sections/${sectionId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    loadSections();
+                    loadStats();
+                    showMessage('Раздел успешно удален!', 'success');
+                } else {
+                    showMessage('Ошибка удаления раздела', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка удаления раздела:', error);
+                showMessage('Ошибка удаления раздела', 'error');
+            }
+        }
+
+        // Переключение вкладок
+        function switchTab(tabName) {
+            // Убираем активный класс со всех вкладок
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            // Добавляем активный класс к выбранной вкладке
+            event.target.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+            
+            // Загружаем данные для вкладки пользователей
+            if (tabName === 'users') {
+                loadUsers();
+            }
+        }
+
+        // Закрытие модального окна
+        function closeModal() {
+            document.getElementById('editModal').style.display = 'none';
+        }
+
+        // Показ сообщений
+        function showMessage(message, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type;
+            messageDiv.textContent = message;
+            
+            const container = document.querySelector('.container');
+            container.insertBefore(messageDiv, container.firstChild);
+            
+            setTimeout(() => {
+                messageDiv.remove();
+            }, 3000);
+        }
+
+        // Закрытие модального окна по клику вне его
+        window.onclick = function(event) {
+            const modal = document.getElementById('editModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Функции пагинации
+        function updatePagination(pagination) {
+            const paginationInfo = document.getElementById('paginationInfo');
+            if (!paginationInfo) return;
+            
+            let paginationHTML = `
+                <div class="pagination">
+                    <span class="pagination-info">
+                        Страница ${pagination.page} из ${pagination.total_pages} 
+                        (${pagination.total} разделов)
+                    </span>
+                    <div class="pagination-buttons">
+            `;
+            
+            if (pagination.has_prev) {
+                paginationHTML += `<button class="btn btn-sm btn-secondary" onclick="loadSections(${pagination.page - 1})">← Предыдущая</button>`;
+            }
+            
+            if (pagination.has_next) {
+                paginationHTML += `<button class="btn btn-sm btn-secondary" onclick="loadSections(${pagination.page + 1})">Следующая →</button>`;
+            }
+            
+            paginationHTML += `
+                    </div>
+                </div>
+            `;
+            
+            paginationInfo.innerHTML = paginationHTML;
+        }
+
+        // Переключение статуса раздела
+        async function toggleSectionStatus(sectionId) {
+            try {
+                const response = await fetch(`${API_BASE}/sections/${sectionId}/toggle`, {
+                    method: 'PATCH'
+                });
+                
+                if (response.ok) {
+                    loadSections(currentPage);
+                    loadStats();
+                    showMessage('Статус раздела изменен!', 'success');
+                } else {
+                    const errorData = await response.json();
+                    showMessage(`Ошибка изменения статуса: ${errorData.detail || 'Неизвестная ошибка'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка изменения статуса:', error);
+                showMessage('Ошибка изменения статуса', 'error');
+            }
+        }
+
+        // Функции перетаскивания
+        let draggedElement = null;
+
+        function dragStart(event) {
+            draggedElement = event.target;
+            event.target.style.opacity = '0.5';
+        }
+
+        function dragEnd(event) {
+            event.target.style.opacity = '1';
+            draggedElement = null;
+        }
+
+        // Добавляем обработчики для drop зон
+        document.addEventListener('dragover', function(event) {
+            event.preventDefault();
+        });
+
+        document.addEventListener('drop', function(event) {
+            event.preventDefault();
+            
+            if (draggedElement && event.target.classList.contains('section-item')) {
+                const targetSectionId = event.target.getAttribute('data-section-id');
+                const draggedSectionId = draggedElement.getAttribute('data-section-id');
+                
+                if (targetSectionId !== draggedSectionId) {
+                    reorderSections(draggedSectionId, targetSectionId);
+                }
+            }
+        });
+
+        // Изменение порядка разделов
+        async function reorderSections(draggedId, targetId) {
+            try {
+                // Получаем текущий порядок разделов
+                const response = await fetch(`${API_BASE}/sections/reorder/list`);
+                const data = await response.json();
+                
+                const sections = data.sections;
+                const draggedIndex = sections.findIndex(s => s.id == draggedId);
+                const targetIndex = sections.findIndex(s => s.id == targetId);
+                
+                if (draggedIndex === -1 || targetIndex === -1) return;
+                
+                // Перемещаем элемент
+                const draggedSection = sections.splice(draggedIndex, 1)[0];
+                sections.splice(targetIndex, 0, draggedSection);
+                
+                // Обновляем порядок
+                const reorderData = sections.map((section, index) => ({
+                    id: section.id,
+                    order_index: index + 1
+                }));
+                
+                const reorderResponse = await fetch(`${API_BASE}/sections/reorder`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ sections: reorderData })
+                });
+                
+                if (reorderResponse.ok) {
+                    loadSections(currentPage);
+                    showMessage('Порядок разделов изменен!', 'success');
+                } else {
+                    showMessage('Ошибка изменения порядка', 'error');
+                }
+            } catch (error) {
+                console.error('Ошибка изменения порядка:', error);
+                showMessage('Ошибка изменения порядка', 'error');
+            }
+        }
+
+        // Фильтр по активности
+        function toggleInactiveFilter() {
+            const checkbox = document.getElementById('showInactive');
+            loadSections(1, checkbox.checked);
+        }
+
+        // Инициализация при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+            loadSections();
+        });
+    </script>
+</body>
+</html>

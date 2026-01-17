@@ -1,0 +1,40 @@
+---
+alwaysApply: true
+---
+
+# Cursor Rules for Info Bot Project
+
+This directory contains Cursor Rules that help with development of the Telegram bot with web admin panel project.
+
+## Rule Categories
+
+### Always Applied Rules
+- `project-overview.mdc` - Main project structure and entry points
+- `README.mdc` - This file
+
+### Language/Technology Specific Rules
+- `telegram-bot-patterns.mdc` - aiogram bot development patterns
+- `database-patterns.mdc` - SQLAlchemy and database best practices
+- `web-admin-patterns.mdc` - FastAPI and frontend development
+- `python-best-practices.mdc` - Python coding standards
+
+### Feature-Specific Rules
+- `custom-tags-system.mdc` - Custom tags implementation
+- `fsm-and-contact-system.mdc` - FSM and contact request handling
+- `media-file-management.mdc` - File upload and media handling
+
+### Development Support
+- `debugging-and-troubleshooting.mdc` - Common issues and solutions
+- `development-workflow.mdc` - Development process and best practices
+- `security-and-configuration.mdc` - Security considerations
+
+## Usage
+
+These rules provide context and guidance for:
+- Code structure and patterns
+- Common debugging scenarios
+- Security best practices
+- Feature implementation approaches
+- Development workflow
+
+The rules reference actual files in the project using the `[filename](mdc:filename)` syntax to provide direct links to relevant code.

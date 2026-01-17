@@ -1,0 +1,202 @@
+---
+description: Complete React + FastAPI integration guide with build process and deployment
+globs: *.py,*.tsx,*.ts,*.json,package.json,run_server.py,simple_start.py
+---
+
+# React + FastAPI Integration Guide
+
+This project demonstrates a complete integration of React frontend with FastAPI backend, including build process, static file serving, and unified deployment.
+
+## Project Structure
+
+```
+ai_agent_create_bot_0.1/
+├── src/app/                    # FastAPI backend
+│   ├── main.py                # Main FastAPI application
+│   ├── database.py            # Database management
+│   ├── bot_tokens.py          # Bot token management
+│   └── ...
+├── react-ui/                  # React frontend
+│   ├── src/
+│   │   ├── components/        # React components
+│   │   ├── pages/            # Page components
+│   │   ├── services/         # API services
+│   │   └── App.tsx           # Main React app
+│   ├── public/
+│   ├── package.json          # React dependencies
+│   └── build/                 # Built React app (generated)
+├── run_server.py              # FastAPI server runner
+├── simple_start.py            # Unified startup script
+└── requirements.txt           # Python dependencies
+```
+
+## Key Integration Points
+
+### 1. FastAPI Static File Serving
+
+In [src/app/main.py](mdc:src/app/main.py), React build files are served:
+
+```python
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+
+# Serve React build files
+app.mount("/react-ui", StaticFiles(directory="react-ui/build"), name="react-ui")
+
+@app.get("/react-ui")
+async def serve_react_ui():
+    return FileResponse("react-ui/build/index.html")
+
+@app.get("/react-ui/{path:path}")
+async def serve_react_static(path: str):
+    return FileResponse(f"react-ui/build/{path}")
+```
+
+### 2. React Build Process
+
+React app is built and integrated:
+
+```bash
+cd react-ui
+npm install
+npm run build
+```
+
+The build process creates `react-ui/build/` directory with static files.
+
+### 3. API Integration
+
+React services in [react-ui/src/services/api.ts](mdc:react-ui/src/services/api.ts) call FastAPI endpoints:
+
+```typescript
+const api = axios.create({
+  baseURL: 'http://localhost:8088',
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+export const settingsService = {
+  getSettings: async () => {
+    const response = await api.get('/settings');
+    return response.data;
+  },
+  // ... other methods
+};
+```
+
+### 4. Unified Startup
+
+[simple_start.py](mdc:simple_start.py) provides single-command startup:
+
+```python
+import subprocess
+import sys
+import os
+
+def start_server():
+    """Start FastAPI server with React UI integration."""
+    print("🚀 Запуск AI Telegram Bot Builder")
+    print("UI: http://localhost:8088")
+    print("API: http://localhost:8088/docs")
+    
+    # Start FastAPI server
+    subprocess.run([
+        sys.executable, "-m", "uvicorn", 
+        "src.app.main:app", 
+        "--host", "0.0.0.0", 
+        "--port", "8088",
+        "--reload"
+    ])
+
+if __name__ == "__main__":
+    start_server()
+```
+
+## Development Workflow
+
+### 1. Backend Development
+- Modify FastAPI code in `src/app/`
+- Server auto-reloads with `--reload` flag
+- API available at `http://localhost:8088/docs`
+
+### 2. Frontend Development
+- Modify React code in `react-ui/src/`
+- Run `npm run build` to rebuild
+- Changes reflected immediately in browser
+
+### 3. Full Stack Integration
+- Both frontend and backend run on same port (8088)
+- No CORS issues (same origin)
+- Static files served by FastAPI
+
+## Build and Deploy Process
+
+### 1. Install Dependencies
+```bash
+# Python dependencies
+pip install -r requirements.txt
+
+# React dependencies
+cd react-ui
+npm install
+```
+
+### 2. Build React App
+```bash
+cd react-ui
+npm run build
+```
+
+### 3. Start Server
+```bash
+python simple_start.py
+```
+
+### 4. Access Application
+- **UI**: http://localhost:8088
+- **API Docs**: http://localhost:8088/docs
+- **Health Check**: http://localhost:8088/healthz
+
+## Key Features
+
+### 1. Material-UI Integration
+- Modern React UI with Material-UI components
+- Responsive design with breakpoints
+- Dark/light theme support
+
+### 2. API-First Architecture
+- All data flows through FastAPI endpoints
+- React components consume API services
+- Clear separation of concerns
+
+### 3. Database Integration
+- SQLite database for persistence
+- Pydantic models for validation
+- Async database operations
+
+### 4. Bot Token Management
+- Multiple bot token support
+- JSON file persistence
+- Active token selection
+
+## File References
+
+- **Main FastAPI App**: [src/app/main.py](mdc:src/app/main.py)
+- **React App**: [react-ui/src/App.tsx](mdc:react-ui/src/App.tsx)
+- **API Services**: [react-ui/src/services/api.ts](mdc:react-ui/src/services/api.ts)
+- **Database**: [src/app/database.py](mdc:src/app/database.py)
+- **Bot Tokens**: [src/app/bot_tokens.py](mdc:src/app/bot_tokens.py)
+- **Startup Script**: [simple_start.py](mdc:simple_start.py)
+
+## Best Practices
+
+1. **API Design**: Use RESTful endpoints with proper HTTP methods
+2. **Error Handling**: Implement comprehensive error handling in both frontend and backend
+3. **Type Safety**: Use TypeScript for React components and Pydantic for Python models
+4. **State Management**: Use React hooks for local state, API calls for server state
+5. **Build Process**: Always run `npm run build` after React changes
+6. **Testing**: Test both API endpoints and React components
+7. **Documentation**: Keep API docs updated with FastAPI automatic documentation
+
+This integration pattern can be replicated for any React + FastAPI project requiring a unified deployment with static file serving.

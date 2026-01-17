@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Комплексный тест зеленой кнопки</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .test-button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+            display: inline-block;
+        }
+        .test-button:hover {
+            background-color: #218838;
+        }
+        .test-button.danger {
+            background-color: #dc3545;
+        }
+        .test-button.danger:hover {
+            background-color: #c82333;
+        }
+        .log-area {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 14px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        .log-success { color: #28a745; font-weight: bold; }
+        .log-error { color: #dc3545; font-weight: bold; }
+        .log-info { color: #007bff; }
+        .log-warning { color: #ffc107; font-weight: bold; }
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-success { background-color: #28a745; }
+        .status-error { background-color: #dc3545; }
+        .status-warning { background-color: #ffc107; }
+        .status-info { background-color: #007bff; }
+    </style>
+    <link rel="stylesheet" href="css/PostCreateModal.css">
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 Комплексный тест зеленой кнопки PostCreateModal</h1>
+        
+        <div class="test-section">
+            <h3>📋 Статус системы</h3>
+            <div id="systemStatus">
+                <div><span class="status-indicator status-info"></span>Проверяем систему...</div>
+            </div>
+        </div>
+        
+        <div class="test-section">
+            <h3>🔍 Диагностика файлов</h3>
+            <button class="test-button" onclick="testFileLoading()">
+                📁 Проверить загрузку файлов
+            </button>
+            <button class="test-button" onclick="testJavaScriptClasses()">
+                🔧 Проверить JavaScript классы
+            </button>
+            <button class="test-button" onclick="testGlobalVariables()">
+                🌐 Проверить глобальные переменные
+            </button>
+        </div>
+        
+        <div class="test-section">
+            <h3>🚀 Тест зеленой кнопки</h3>
+            <button class="test-button" onclick="testGreenButtonSimulation()">
+                🚀 Добавить пост (новая версия) - ТЕСТ
+            </button>
+            <button class="test-button" onclick="testModalCreation()">
+                🪟 Создать модальное окно
+            </button>
+            <button class="test-button" onclick="testModalOpening()">
+                🔓 Открыть модальное окно
+            </button>
+        </div>
+        
+        <div class="test-section">
+            <h3>🔧 Отладка</h3>
+            <button class="test-button" onclick="runFullDiagnostic()">
+                🔍 Полная диагностика
+            </button>
+            <button class="test-button" onclick="clearLogs()">
+                🗑️ Очистить логи
+            </button>
+            <button class="test-button danger" onclick="forceReinitialize()">
+                ⚡ Принудительная переинициализация
+            </button>
+        </div>
+        
+        <div class="log-area" id="logArea">
+            <div class="log-entry log-info">📋 Система готова к тестированию.</div>
+        </div>
+    </div>
+
+    <!-- Подключение JavaScript -->
+    <script src="js/PostCreateModal.js"></script>
+    
+    <script>
+        // Функция логирования с цветовой индикацией
+        function log(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            
+            let icon = '';
+            switch(type) {
+                case 'success': icon = '✅'; break;
+                case 'error': icon = '❌'; break;
+                case 'warning': icon = '⚠️'; break;
+                default: icon = 'ℹ️'; break;
+            }
+            
+            logEntry.innerHTML = `[${timestamp}] ${icon} ${message}`;
+            logArea.appendChild(logEntry);
+            logArea.scrollTop = logArea.scrollHeight;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+        
+        // Очистка логов
+        function clearLogs() {
+            document.getElementById('logArea').innerHTML = '<div class="log-entry log-info">📋 Логи очищены.</div>';
+        }
+        
+        // Обновление статуса системы
+        function updateSystemStatus() {
+            const statusDiv = document.getElementById('systemStatus');
+            let status = [];
+            
+            // Проверяем CSS
+            const cssLink = document.querySelector('link[href="css/PostCreateModal.css"]');
+            status.push(`CSS: ${cssLink ? '✅ Загружен' : '❌ Не найден'}`);
+            
+            // Проверяем JS
+            const scripts = document.querySelectorAll('script[src]');
+            let jsFound = false;
+            scripts.forEach(script => {
+                if (script.src.includes('PostCreateModal.js')) {
+                    jsFound = true;
+                }
+            });
+            status.push(`JS: ${jsFound ? '✅ Загружен' : '❌ Не найден'}`);
+            
+            // Проверяем класс
+            status.push(`PostCreateModal: ${typeof PostCreateModal !== 'undefined' ? '✅ Доступен' : '❌ Не найден'}`);
+            
+            // Проверяем глобальную переменную
+            status.push(`window.postCreateModal: ${typeof window.postCreateModal !== 'undefined' ? '✅ Существует' : '❌ Не существует'}`);
+            
+            statusDiv.innerHTML = status.map(s => `<div>${s}</div>`).join('');
+        }
+        
+        // Тест загрузки файлов
+        function testFileLoading() {
+            log('🔍 Проверка загрузки файлов...', 'info');
+            
+            // Проверяем CSS
+            const cssLink = document.querySelector('link[href="css/PostCreateModal.css"]');
+            if (cssLink) {
+                log('✅ CSS файл подключен: css/PostCreateModal.css', 'success');
+            } else {
+                log('❌ CSS файл не найден в DOM', 'error');
+            }
+            
+            // Проверяем JS
+            const scripts = document.querySelectorAll('script[src]');
+            let jsFound = false;
+            scripts.forEach(script => {
+                if (script.src.includes('PostCreateModal.js')) {
+                    jsFound = true;
+                    log('✅ JS файл подключен: ' + script.src, 'success');
+                }
+            });
+            
+            if (!jsFound) {
+                log('❌ JS файл PostCreateModal.js не найден в DOM', 'error');
+            }
+            
+            updateSystemStatus();
+        }
+        
+        // Тест JavaScript классов
+        function testJavaScriptClasses() {
+            log('🔧 Проверка JavaScript классов...', 'info');
+            
+            if (typeof PostCreateModal !== 'undefined') {
+                log('✅ Класс PostCreateModal доступен', 'success');
+                
+                // Проверяем методы класса
+                const methods = ['openForCreate', 'openForEdit', 'close', 'init'];
+                methods.forEach(method => {
+                    if (typeof PostCreateModal.prototype[method] === 'function') {
+                        log(`✅ Метод ${method} существует`, 'success');
+                    } else {
+                        log(`❌ Метод ${method} не найден`, 'error');
+                    }
+                });
+            } else {
+                log('❌ Класс PostCreateModal не найден', 'error');
+            }
+            
+            updateSystemStatus();
+        }
+        
+        // Тест глобальных переменных
+        function testGlobalVariables() {
+            log('🌐 Проверка глобальных переменных...', 'info');
+            
+            // Проверяем window.postCreateModal
+            if (typeof window.postCreateModal !== 'undefined') {
+                log('✅ window.postCreateModal существует', 'success');
+                log(`📊 Тип: ${typeof window.postCreateModal}`, 'info');
+                
+                if (window.postCreateModal !== null) {
+                    log('✅ window.postCreateModal не null', 'success');
+                    
+                    // Проверяем методы экземпляра
+                    if (typeof window.postCreateModal.openForCreate === 'function') {
+                        log('✅ Метод openForCreate доступен', 'success');
+                    } else {
+                        log('❌ Метод openForCreate недоступен', 'error');
+                    }
+                } else {
+                    log('⚠️ window.postCreateModal равен null', 'warning');
+                }
+            } else {
+                log('❌ window.postCreateModal не существует', 'error');
+            }
+            
+            updateSystemStatus();
+        }
+        
+        // Тест симуляции зеленой кнопки
+        function testGreenButtonSimulation() {
+            log('🚀 Симуляция нажатия зеленой кнопки...', 'info');
+            
+            // Симулируем вызов openPostCreateModal()
+            if (typeof window.openPostCreateModal === 'function') {
+                log('✅ Функция openPostCreateModal найдена', 'success');
+                try {
+                    window.openPostCreateModal();
+                    log('✅ Функция openPostCreateModal вызвана успешно', 'success');
+                } catch (error) {
+                    log('❌ Ошибка при вызове openPostCreateModal: ' + error.message, 'error');
+                    log('❌ Стек ошибки: ' + error.stack, 'error');
+                }
+            } else {
+                log('❌ Функция openPostCreateModal не найдена', 'error');
+                
+                // Пытаемся создать функцию
+                log('🔧 Попытка создать функцию openPostCreateModal...', 'info');
+                window.openPostCreateModal = function() {
+                    log('🚀 Функция openPostCreateModal вызвана (создана вручную)', 'success');
+                    
+                    if (typeof window.postCreateModal !== 'undefined' && window.postCreateModal) {
+                        if (typeof window.postCreateModal.openForCreate === 'function') {
+                            window.postCreateModal.openForCreate();
+                            log('✅ Модальное окно должно быть открыто', 'success');
+                        } else {
+                            log('❌ Метод openForCreate недоступен', 'error');
+                        }
+                    } else {
+                        log('❌ window.postCreateModal не инициализирован', 'error');
+                    }
+                };
+                log('✅ Функция openPostCreateModal создана', 'success');
+            }
+        }
+        
+        // Тест создания модального окна
+        function testModalCreation() {
+            log('🪟 Тест создания модального окна...', 'info');
+            
+            if (typeof PostCreateModal === 'undefined') {
+                log('❌ Класс PostCreateModal не найден', 'error');
+                return;
+            }
+            
+            try {
+                // Создаем экземпляр
+                window.postCreateModal = new PostCreateModal({
+                    containerId: 'testPostCreateModal',
+                    modalTitleId: 'testPostModalTitle',
+                    modalContentId: 'testPostModalContent',
+                    onSave: (formData, isEditMode) => {
+                        log('💾 Сохранение поста (тест): ' + JSON.stringify(formData), 'success');
+                    },
+                    onCancel: () => {
+                        log('❌ Создание поста отменено (тест)', 'warning');
+                    },
+                    onFileUpload: async (fileType, file, fileIdField) => {
+                        log('📤 Загрузка файла (тест): ' + fileType, 'info');
+                        return 'test_file_id_' + Date.now();
+                    }
+                });
+                
+                log('✅ PostCreateModal успешно создан', 'success');
+                updateSystemStatus();
+                
+            } catch (error) {
+                log('❌ Ошибка создания PostCreateModal: ' + error.message, 'error');
+                log('❌ Стек ошибки: ' + error.stack, 'error');
+            }
+        }
+        
+        // Тест открытия модального окна
+        function testModalOpening() {
+            log('🔓 Тест открытия модального окна...', 'info');
+            
+            if (!window.postCreateModal) {
+                log('❌ window.postCreateModal не инициализирован', 'error');
+                return;
+            }
+            
+            if (typeof window.postCreateModal.openForCreate === 'function') {
+                try {
+                    window.postCreateModal.openForCreate();
+                    log('✅ Модальное окно должно быть открыто', 'success');
+                    
+                    // Проверяем, появилось ли модальное окно в DOM
+                    setTimeout(() => {
+                        const modal = document.getElementById('testPostCreateModal');
+                        if (modal) {
+                            log('✅ Модальное окно найдено в DOM', 'success');
+                            log(`📊 Стиль display: ${modal.style.display}`, 'info');
+                        } else {
+                            log('❌ Модальное окно не найдено в DOM', 'error');
+                        }
+                    }, 100);
+                    
+                } catch (error) {
+                    log('❌ Ошибка открытия модального окна: ' + error.message, 'error');
+                    log('❌ Стек ошибки: ' + error.stack, 'error');
+                }
+            } else {
+                log('❌ Метод openForCreate недоступен', 'error');
+            }
+        }
+        
+        // Полная диагностика
+        function runFullDiagnostic() {
+            log('🔍 Запуск полной диагностики...', 'info');
+            
+            testFileLoading();
+            setTimeout(() => testJavaScriptClasses(), 100);
+            setTimeout(() => testGlobalVariables(), 200);
+            setTimeout(() => testModalCreation(), 300);
+            setTimeout(() => testGreenButtonSimulation(), 400);
+            setTimeout(() => testModalOpening(), 500);
+            
+            setTimeout(() => {
+                log('🏁 Полная диагностика завершена', 'success');
+                updateSystemStatus();
+            }, 1000);
+        }
+        
+        // Принудительная переинициализация
+        function forceReinitialize() {
+            log('⚡ Принудительная переинициализация...', 'warning');
+            
+            // Удаляем существующий экземпляр
+            if (window.postCreateModal) {
+                try {
+                    window.postCreateModal.close();
+                    log('✅ Существующий экземпляр закрыт', 'success');
+                } catch (e) {
+                    log('⚠️ Ошибка закрытия существующего экземпляра: ' + e.message, 'warning');
+                }
+            }
+            
+            window.postCreateModal = null;
+            log('✅ window.postCreateModal сброшен', 'success');
+            
+            // Переинициализируем
+            setTimeout(() => {
+                testModalCreation();
+            }, 100);
+        }
+        
+        // Автоматическая проверка при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            log('📄 Страница загружена', 'info');
+            setTimeout(() => {
+                updateSystemStatus();
+                runFullDiagnostic();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

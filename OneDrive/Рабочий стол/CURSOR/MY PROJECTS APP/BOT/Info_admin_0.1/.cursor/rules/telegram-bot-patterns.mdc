@@ -1,0 +1,45 @@
+---
+globs: src/info_bot/handlers/*.py,src/info_bot/keyboards/*.py,src/info_bot/core/*.py
+description: "Telegram bot development patterns and best practices"
+---
+
+# Telegram Bot Development Patterns
+
+## Bot Architecture
+- Uses aiogram 3.22.0 with async/await patterns
+- FSM (Finite State Machine) for multi-step interactions
+- Middleware for logging and rate limiting
+- Dependency injection with container pattern
+
+## Handler Structure
+```python
+from aiogram import Router, F
+from aiogram.types import Message, CallbackQuery
+from aiogram.filters import Command
+
+router = Router()
+
+@router.message(Command("start"))
+async def start_handler(message: Message):
+    # Handler logic
+```
+
+## FSM States
+- Use FSM for complex user interactions (contact requests, admin setup)
+- State data stored in FSM storage
+- Clear state transitions and error handling
+
+## Keyboard Patterns
+- Inline keyboards for navigation and actions
+- Reply keyboards for simple input
+- Dynamic keyboard generation based on database content
+
+## Error Handling
+- Always use try-catch blocks for Telegram API calls
+- Log errors with appropriate detail
+- Provide user-friendly error messages
+
+## Database Integration
+- Use async database sessions
+- Proper transaction handling
+- Error handling for database operations

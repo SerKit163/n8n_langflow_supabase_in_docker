@@ -1,0 +1,684 @@
+---
+description: Comprehensive development patterns for full-stack applications with Telegram bot, web admin panel, database, and API integration
+alwaysApply: true
+---
+
+# 🚀 Comprehensive Full-Stack Development Patterns
+
+## 📋 Architecture Overview
+
+This rule consolidates best practices from the Info Bot project, demonstrating how to integrate:
+- **Telegram Bot** (aiogram 3.22.0)
+- **Web Admin Panel** (FastAPI + HTML/CSS/JS)
+- **Database** (SQLAlchemy 2.0 + SQLite)
+- **API Layer** (RESTful endpoints with authentication)
+
+## 🏗️ Project Structure Patterns
+
+### Core Directory Organization
+```
+project/
+├── src/
+│   ├── info_bot/
+│   │   ├── core/           # Configuration and main modules
+│   │   ├── database/       # Models and database service
+│   │   ├── handlers/       # Telegram bot handlers
+│   │   ├── services/       # Business logic services
+│   │   ├── api/            # Database API layer
+│   │   ├── mini_app/       # Web admin panel
+│   │   └── middleware/     # Custom middleware
+├── css/                    # Frontend styles
+├── js/                     # Frontend scripts
+├── main.py                 # Bot entry point
+├── start_web_admin.py      # Web admin entry point
+├── admin_panel_improved.html # Main web interface
+└── info_bot.db            # SQLite database
+```
+
+### Entry Points Pattern
+```python
+# main.py - Bot startup
+async def main():
+    # Load configuration from database
+    bot_token, admin_ids = await load_config_from_db()
+    
+    # Initialize bot and dispatcher
+    bot = Bot(token=bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+    dp = Dispatcher(storage=MemoryStorage())
+    
+    # Initialize database and services
+    db_service = DatabaseService(database_url)
+    await db_service.initialize()
+    
+    # Register handlers and middleware
+    register_handlers(dp, services...)
+    dp.message.middleware(LoggingMiddleware())
+    
+    # Start polling
+    await dp.start_polling(bot)
+
+# start_web_admin.py - Web admin startup
+async def main():
+    # Initialize database API
+    db_api = DatabaseAPI()
+    await db_api.initialize()
+    
+    # Create FastAPI app with CORS
+    app = FastAPI()
+    app.add_middleware(CORSMiddleware, allow_origins=["*"])
+    
+    # Setup routes
+    setup_routes(app, db_api)
+    
+    # Start server
+    uvicorn.run(app, host="0.0.0.0", port=8084)
+```
+
+## 🗄️ Database Integration Patterns
+
+### Database Service Pattern
+```python
+class DatabaseService:
+    def __init__(self, database_url: str):
+        self.database_url = database_url
+        self.engine: AsyncEngine = None
+        self.session_factory = None
+    
+    async def initialize(self) -> None:
+        """Initialize database connection with proper pooling"""
+        try:
+            self.engine = create_async_engine(
+                self.database_url,
+                echo=False,
+                poolclass=StaticPool,
+                pool_size=5,
+                max_overflow=10,
+                pool_timeout=30,
+                pool_recycle=3600,
+                pool_pre_ping=True
+            )
+            
+            self.session_factory = async_sessionmaker(
+                bind=self.engine,
+                class_=AsyncSession,
+                expire_on_commit=False,
+                autoflush=True,
+                autocommit=False
+            )
+            
+            # Create tables
+            async with self.engine.begin() as conn:
+                await conn.run_sync(Base.metadata.create_all)
+                
+        except Exception as e:
+            logger.error(f"Failed to initialize database service: {e}")
+            raise
+    
+    @asynccontextmanager
+    async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
+        """Get database session with automatic commit/rollback"""
+        if not self.session_factory:
+            raise RuntimeError("Database service not initialized")
+            
+        async with self.session_factory() as session:
+            try:
+                yield session
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                raise
+            finally:
+                await session.close()
+```
+
+### Model Definition Pattern
+```python
+class Base(AsyncAttrs, DeclarativeBase):
+    """Base class for all models"""
+    pass
+
+class User(Base):
+    """User model with proper relationships and indexes"""
+    __tablename__ = 'users'
+    
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    telegram_id: Mapped[int] = mapped_column(BigInteger, unique=True, index=True)
+    username: Mapped[Optional[str]] = mapped_column(String(100))
+    first_name: Mapped[str] = mapped_column(String(100))
+    last_name: Mapped[Optional[str]] = mapped_column(String(100))
+    is_premium: Mapped[bool] = mapped_column(Boolean, default=False)  # Never NULL
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    
+    # Metadata
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    last_activity: Mapped[Optional[datetime]] = mapped_column(DateTime)
+    
+    # Relationships
+    favorites: Mapped[List["Favorite"]] = relationship("Favorite", back_populates="user", cascade="all, delete-orphan")
+    
+    # Indexes for performance
+    __table_args__ = (
+        Index('idx_user_telegram_id', 'telegram_id'),
+        Index('idx_user_created_at', 'created_at'),
+    )
+```
+
+### Database API Pattern
+```python
+class DatabaseAPI:
+    """API layer for database operations"""
+    
+    def __init__(self, database_url: str):
+        self.db_service = DatabaseService(database_url)
+    
+    async def initialize(self):
+        """Initialize database connection"""
+        await self.db_service.initialize()
+    
+    async def get_stats(self) -> Dict[str, Any]:
+        """Get comprehensive statistics"""
+        try:
+            async with self.db_service.get_session() as session:
+                # Use aggregate functions for performance
+                users_count = await session.scalar(select(func.count(User.id)))
+                new_users_week = await session.scalar(
+                    select(func.count(User.id)).where(
+                        User.created_at >= func.date('now', '-7 days')
+                    )
+                )
+                
+                return {
+                    "users": {"total": users_count, "new_week": new_users_week},
+                    "content": {"total": await session.scalar(select(func.count(Content.id)))},
+                    "sections": {"total": await session.scalar(select(func.count(Section.id)))}
+                }
+        except Exception as e:
+            logger.error(f"Error getting stats: {e}")
+            return {}
+    
+    async def is_admin(self, telegram_id: int) -> bool:
+        """Check if user is admin"""
+        try:
+            async with self.db_service.get_session() as session:
+                stmt = select(Admin).where(Admin.telegram_id == telegram_id)
+                result = await session.execute(stmt)
+                return result.scalar_one_or_none() is not None
+        except Exception as e:
+            logger.error(f"Error checking admin status: {e}")
+            return False
+```
+
+## 🤖 Telegram Bot Integration Patterns
+
+### Handler Registration Pattern
+```python
+def register_handlers(
+    dp: Dispatcher,
+    user_service: UserService,
+    content_service: ContentService,
+    section_service: SectionService,
+    category_service: CategoryService,
+    config: InfoBotConfig,
+    **kwargs
+):
+    """Register all bot handlers with dependency injection"""
+    
+    # Register different handler types
+    register_start_handlers(dp, user_service, section_service, category_service, config)
+    register_admin_handlers(dp, user_service, content_service, section_service, config)
+    register_content_handlers(dp, content_service, section_service, category_service)
+    register_favorites_handlers(dp, favorite_service)
+    register_callback_handlers(dp, content_service, section_service, category_service)
+```
+
+### FSM (Finite State Machine) Pattern
+```python
+class AdminStates(StatesGroup):
+    """States for admin panel FSM"""
+    MAIN_MENU = State()
+    WAITING_SECTION_TITLE = State()
+    WAITING_SECTION_DESCRIPTION = State()
+    WAITING_CONTENT_TEXT = State()
+    # ... more states
+
+@router.message(Command("admin_panel"))
+async def admin_panel_command(message: Message, state: FSMContext):
+    """Admin panel command with access control"""
+    try:
+        user_id = message.from_user.id
+        
+        # Check admin permissions
+        if not await user_service.is_admin(user_id):
+            await message.answer("❌ У вас нет прав администратора.")
+            return
+        
+        await state.set_state(AdminStates.MAIN_MENU)
+        await show_admin_main_menu(message, state)
+        
+    except Exception as e:
+        logger.error(f"Error in admin panel command: {e}")
+        await message.answer("❌ Ошибка открытия админ панели.")
+```
+
+### Service Layer Pattern
+```python
+class UserService:
+    """User business logic service"""
+    
+    def __init__(self, db_service: DatabaseService, config: InfoBotConfig):
+        self.db_service = db_service
+        self.config = config
+    
+    async def create_or_update_user(self, telegram_user: User) -> User:
+        """Create or update user from Telegram user object"""
+        try:
+            async with self.db_service.get_session() as session:
+                # Check if user exists
+                stmt = select(User).where(User.telegram_id == telegram_user.id)
+                result = await session.execute(stmt)
+                existing_user = result.scalar_one_or_none()
+                
+                if existing_user:
+                    # Update existing user
+                    existing_user.username = telegram_user.username
+                    existing_user.first_name = telegram_user.first_name
+                    existing_user.last_name = telegram_user.last_name
+                    existing_user.last_activity = datetime.utcnow()
+                    await session.commit()
+                    return existing_user
+                else:
+                    # Create new user
+                    new_user = User(
+                        telegram_id=telegram_user.id,
+                        username=telegram_user.username,
+                        first_name=telegram_user.first_name,
+                        last_name=telegram_user.last_name,
+                        is_premium=getattr(telegram_user, 'is_premium', False)
+                    )
+                    session.add(new_user)
+                    await session.commit()
+                    return new_user
+                    
+        except Exception as e:
+            logger.error(f"Error creating/updating user: {e}")
+            raise
+```
+
+## 🌐 Web Admin Panel Patterns
+
+### FastAPI Integration Pattern
+```python
+# start_web_admin.py
+async def api_stats(request: Request) -> Response:
+    """API endpoint for statistics"""
+    try:
+        db_api = request.app['db_api']
+        stats = await db_api.get_stats()
+        return web.json_response(stats)
+    except Exception as e:
+        logger.error(f"Error getting stats: {e}")
+        return web.json_response({"error": "Internal server error"}, status=500)
+
+async def api_upload_file(request: Request) -> Response:
+    """File upload endpoint with admin validation"""
+    try:
+        # Parse multipart data
+        reader = await request.multipart()
+        
+        # Get form fields
+        file_field = await reader.next()
+        type_field = await reader.next()
+        admin_id_field = await reader.next()
+        
+        admin_id = int(await admin_id_field.read(decode=True))
+        
+        # Validate admin access
+        db_api = request.app['db_api']
+        if not await db_api.is_admin(admin_id):
+            return web.json_response({"error": "Access denied"}, status=403)
+        
+        # Process file upload
+        file_content = await file_field.read()
+        # ... file processing logic
+        
+        return web.json_response({
+            "success": True,
+            "file_id": file_id,
+            "filename": file_field.filename
+        })
+        
+    except Exception as e:
+        logger.error(f"Error uploading file: {e}")
+        return web.json_response({"error": "Upload failed"}, status=500)
+```
+
+### Frontend API Communication Pattern
+```javascript
+// Frontend JavaScript patterns
+async function loadData() {
+    try {
+        const response = await fetch('/api/stats');
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        displayData(data);
+    } catch (error) {
+        console.error('Error loading data:', error);
+        showNotification('Ошибка загрузки данных', 'error');
+    }
+}
+
+async function uploadFile(type, fileInput) {
+    const files = fileInput.files;
+    if (files.length === 0) return;
+    
+    const file = files[0];
+    const maxSize = 50 * 1024 * 1024; // 50MB
+    
+    // Validate file size
+    if (file.size > maxSize) {
+        showNotification('Файл слишком большой. Максимальный размер: 50MB', 'error');
+        return;
+    }
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', type);
+        formData.append('admin_id', getCurrentAdminId());
+        
+        const response = await fetch('/api/upload-file', {
+            method: 'POST',
+            body: formData
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            if (result.success) {
+                showNotification(`✅ Файл загружен! File ID: ${result.file_id}`, 'success');
+            }
+        }
+    } catch (error) {
+        console.error('Upload error:', error);
+        showNotification('❌ Ошибка при загрузке файла', 'error');
+    }
+}
+
+// Notification system
+function showNotification(message, type = 'info') {
+    const notification = document.createElement('div');
+    notification.className = `notification notification-${type}`;
+    notification.textContent = message;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        notification.remove();
+    }, 5000);
+}
+```
+
+### HTML Structure Pattern
+```html
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+    
+    <!-- Cache control -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Admin Panel</h1>
+            <nav class="main-navigation">
+                <button class="nav-button active" data-tab="dashboard">Dashboard</button>
+                <button class="nav-button" data-tab="users">Users</button>
+                <button class="nav-button" data-tab="content">Content</button>
+            </nav>
+        </header>
+        
+        <main class="panel-content">
+            <section id="dashboard-section" class="content-section active">
+                <!-- Dashboard content -->
+            </section>
+        </main>
+    </div>
+    
+    <!-- JavaScript -->
+    <script src="js/app.js"></script>
+</body>
+</html>
+```
+
+## 🔒 Security and Authentication Patterns
+
+### Access Control Pattern
+```python
+async def check_admin_access(user_id: int) -> bool:
+    """Check if user has admin access"""
+    try:
+        async with db_service.get_session() as session:
+            stmt = select(Admin).where(Admin.telegram_id == user_id)
+            result = await session.execute(stmt)
+            return result.scalar_one_or_none() is not None
+    except Exception as e:
+        logger.error(f"Error checking admin access: {e}")
+        return False
+
+# Usage in handlers
+@router.message(Command("admin_command"))
+async def admin_command(message: Message):
+    """Admin-only command"""
+    user_id = message.from_user.id
+    
+    if not await check_admin_access(user_id):
+        await message.answer("❌ Доступ запрещен. Только для администраторов.")
+        return
+    
+    # Admin logic here
+```
+
+### Input Validation Pattern
+```python
+from pydantic import BaseModel, validator
+
+class ContentCreate(BaseModel):
+    section_id: int
+    title: str
+    text: Optional[str] = None
+    photo_file_id: Optional[str] = None
+    
+    @validator('title')
+    def validate_title(cls, v):
+        if len(v) < 3:
+            raise ValueError('Title must be at least 3 characters')
+        return v
+    
+    @validator('section_id')
+    def validate_section_id(cls, v):
+        if v < 1:
+            raise ValueError('Section ID must be positive')
+        return v
+
+# Usage in API
+@app.post("/api/content")
+async def create_content(content_data: ContentCreate):
+    """Create content with validation"""
+    try:
+        # Pydantic automatically validates the input
+        content = await content_service.create_content(content_data)
+        return {"success": True, "content_id": content.id}
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        logger.error(f"Error creating content: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+```
+
+## 📊 Logging and Error Handling Patterns
+
+### Structured Logging Pattern
+```python
+import logging
+from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+class LoggingMiddleware(BaseMiddleware):
+    """Middleware for logging all updates"""
+    
+    async def __call__(self, handler, event, data):
+        start_time = time.time()
+        user_id = getattr(event.from_user, 'id', 'unknown')
+        event_type = event.__class__.__name__
+        
+        logger.info(f"🔄 {event_type} | User: {user_id} | Started")
+        
+        try:
+            result = await handler(event, data)
+            
+            execution_time = time.time() - start_time
+            logger.info(f"✅ {event_type} | User: {user_id} | Time: {execution_time:.3f}s | SUCCESS")
+            
+            return result
+            
+        except Exception as e:
+            execution_time = time.time() - start_time
+            logger.error(f"❌ {event_type} | User: {user_id} | Time: {execution_time:.3f}s | Error: {str(e)}")
+            raise
+```
+
+### Error Handling Pattern
+```python
+async def safe_database_operation(operation_name: str, operation_func, *args, **kwargs):
+    """Wrapper for safe database operations"""
+    try:
+        return await operation_func(*args, **kwargs)
+    except Exception as e:
+        logger.error(f"Database operation '{operation_name}' failed: {e}")
+        raise HTTPException(status_code=500, detail=f"Database error: {operation_name}")
+
+# Usage
+async def get_user_stats():
+    return await safe_database_operation(
+        "get_user_stats",
+        db_api.get_user_stats
+    )
+```
+
+## 🚀 Configuration Management Patterns
+
+### Environment Configuration Pattern
+```python
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+class InfoBotConfig:
+    """Configuration management"""
+    
+    def __init__(self):
+        self.bot_token = os.getenv("TELEGRAM_TOKEN")
+        self.database_url = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./info_bot.db")
+        self.log_level = os.getenv("LOG_LEVEL", "INFO")
+        self.enable_file_logging = os.getenv("ENABLE_FILE_LOGGING", "True").lower() == "true"
+        self.log_file_path = os.getenv("LOG_FILE_PATH", "logs/info_bot.log")
+        
+        # Validate required settings
+        if not self.bot_token:
+            raise ValueError("TELEGRAM_TOKEN is required")
+
+# Database configuration loading
+async def load_config_from_db() -> tuple[str, list[int]]:
+    """Load configuration from database"""
+    try:
+        db_service = DatabaseService("sqlite+aiosqlite:///./info_bot.db")
+        await db_service.initialize()
+        
+        config_service = ConfigService(db_service)
+        bot_token = await config_service.get_bot_token()
+        admin_ids = await config_service.get_admin_ids()
+        
+        if not bot_token:
+            raise ValueError("Bot token not found in database")
+        if not admin_ids:
+            raise ValueError("Admin IDs not found in database")
+            
+        return bot_token, admin_ids
+        
+    except Exception as e:
+        logger.error(f"Error loading config from database: {e}")
+        raise
+```
+
+## 🎯 Best Practices Summary
+
+### Code Organization
+- ✅ **Separation of Concerns**: Separate handlers, services, models, and API layers
+- ✅ **Dependency Injection**: Pass services to handlers and functions
+- ✅ **Async/Await**: Use async patterns throughout for better performance
+- ✅ **Type Hints**: Use type hints for better code maintainability
+
+### Database Patterns
+- ✅ **Connection Pooling**: Use proper connection pooling for SQLite
+- ✅ **Session Management**: Use context managers for automatic commit/rollback
+- ✅ **Indexes**: Add indexes for frequently queried fields
+- ✅ **Relationships**: Define proper relationships with cascade options
+
+### Security Patterns
+- ✅ **Input Validation**: Use Pydantic for request validation
+- ✅ **Access Control**: Check permissions before sensitive operations
+- ✅ **Error Handling**: Don't expose internal errors to users
+- ✅ **Logging**: Log all important operations and errors
+
+### Frontend Patterns
+- ✅ **Progressive Enhancement**: Start with basic HTML, enhance with JavaScript
+- ✅ **Error Handling**: Show user-friendly error messages
+- ✅ **File Validation**: Validate file size and type on frontend
+- ✅ **Responsive Design**: Use CSS Grid and Flexbox for layouts
+
+### API Patterns
+- ✅ **RESTful Design**: Use proper HTTP methods and status codes
+- ✅ **CORS Configuration**: Configure CORS for web admin panel
+- ✅ **Response Format**: Use consistent response format
+- ✅ **Error Responses**: Return structured error responses
+
+## 🚫 Anti-Patterns to Avoid
+
+- ❌ **Synchronous calls in async context**: Always use async/await
+- ❌ **Hardcoded configuration**: Use environment variables
+- ❌ **Ignoring errors**: Always handle and log exceptions
+- ❌ **Circular dependencies**: Structure code to avoid circular imports
+- ❌ **Exposing sensitive data**: Never log or return sensitive information
+- ❌ **No input validation**: Always validate user inputs
+- ❌ **Blocking operations**: Use async database operations
+- ❌ **No error handling**: Wrap operations in try-catch blocks
+
+## ✅ Implementation Checklist
+
+When implementing similar projects:
+
+1. **Setup Project Structure** - Create proper directory organization
+2. **Configure Database** - Setup SQLAlchemy with proper pooling
+3. **Create Models** - Define database models with relationships
+4. **Implement Services** - Create business logic services
+5. **Setup API Layer** - Create RESTful API endpoints
+6. **Build Frontend** - Create responsive web admin panel
+7. **Implement Bot Handlers** - Create Telegram bot handlers
+8. **Add Middleware** - Implement logging and error handling
+9. **Configure Security** - Add authentication and validation
+10. **Test Integration** - Test all components work together
+
+This comprehensive pattern ensures a robust, scalable, and maintainable full-stack application with proper separation of concerns and industry best practices.

@@ -1,0 +1,53 @@
+---
+globs: src/info_bot/mini_app/*.py,admin_panel_improved.html,js/*.js,css/*.css
+description: "Web admin panel development patterns"
+---
+
+# Web Admin Panel Development Patterns
+
+## FastAPI Backend
+- Main API in [src/info_bot/mini_app/web_api.py](mdc:src/info_bot/mini_app/web_api.py)
+- Pydantic models for request/response validation
+- Async endpoints with proper error handling
+- CORS middleware enabled
+
+## Frontend Architecture
+- Single page application in [admin_panel_improved.html](mdc:admin_panel_improved.html)
+- Vanilla JavaScript with modular patterns
+- CSS in separate files in `css/` directory
+- JavaScript modules in `js/` directory
+
+## API Endpoints Pattern
+```python
+@app.get("/api/endpoint")
+async def get_endpoint():
+    try:
+        # Logic here
+        return {"data": result}
+    except Exception as e:
+        logger.error(f"Error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+```
+
+## Frontend JavaScript Patterns
+- Use async/await for API calls
+- Modular JavaScript classes (TagManager, etc.)
+- Proper error handling with user notifications
+- Local storage for user preferences
+
+## TagManager Class
+- Reusable class for custom tag management
+- CRUD operations with API integration
+- Support for multiple instances (settings vs posts)
+- Transliteration functionality for Russian to Latin
+
+## UI/UX Patterns
+- Modal windows for forms
+- Loading indicators for async operations
+- Toast notifications for feedback
+- Responsive design with CSS Grid/Flexbox
+
+## File Structure
+- Static files served from `css/` and `js/` directories
+- Inline styles in HTML for specific components
+- Modular CSS with BEM-like naming

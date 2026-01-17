@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Info Bot - Авторизация администратора</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 50px;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 12px;
+            color: #333;
+            font-weight: 600;
+            font-size: 18px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 18px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 20px;
+            transition: border-color 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 22px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 20px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .message {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .warning-icon {
+            font-size: 1.2rem;
+            margin-right: 8px;
+        }
+
+        .admin-info {
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .admin-info h4 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+
+        .admin-list {
+            list-style: none;
+        }
+
+        .admin-list li {
+            padding: 5px 0;
+            color: #6c757d;
+        }
+
+        .admin-list li:before {
+            content: "👑 ";
+            margin-right: 5px;
+        }
+
+        .role-info {
+            background: #e7f3ff;
+            border: 1px solid #b3d9ff;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .role-info h4 {
+            color: #0066cc;
+            margin-bottom: 10px;
+        }
+
+        .role-info ul {
+            color: #0066cc;
+            margin-left: 20px;
+        }
+
+        .role-info li {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 480px) {
+            .login-container {
+                padding: 30px 20px;
+                max-width: 95%;
+            }
+            
+            .title {
+                font-size: 2rem;
+            }
+            
+            .form-group label {
+                font-size: 16px;
+            }
+            
+            .form-group input {
+                padding: 16px 18px;
+                font-size: 18px;
+            }
+            
+            .btn {
+                padding: 20px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="logo">🤖</div>
+        <h1 class="title">Info Bot</h1>
+        <p style="color: #666; margin-bottom: 30px;">Авторизация администратора</p>
+
+        <div class="warning">
+            <span class="warning-icon">⚠️</span>
+            <strong>Доступ ограничен!</strong><br>
+            Только авторизованные администраторы могут получить доступ к панели управления.
+        </div>
+
+        <div class="role-info">
+            <h4>👑 Роли и права доступа:</h4>
+            <ul>
+                <li><strong>Супер-администратор</strong> - полный доступ ко всем функциям</li>
+                <li><strong>Администратор</strong> - доступ ко всем функциям кроме критических системных операций</li>
+                <li><strong>Редактор</strong> - доступ только к управлению контентом</li>
+            </ul>
+        </div>
+
+        <div class="admin-info" id="adminInfo" style="display: none;">
+            <h4>📋 Активные администраторы:</h4>
+            <ul class="admin-list" id="adminList">
+                <!-- Список админов будет загружен динамически -->
+            </ul>
+        </div>
+
+        <form id="loginForm">
+            <div class="form-group">
+                <label for="telegramId">Telegram ID администратора:</label>
+                <input type="number" id="telegramId" name="telegramId" placeholder="Введите ваш Telegram ID" required>
+            </div>
+            
+            <button type="submit" class="btn" id="loginBtn">
+                🔐 Войти в панель управления
+            </button>
+        </form>
+
+        <div id="message" class="message" style="display: none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        // Загрузка информации об администраторах
+        async function loadAdminInfo() {
+            try {
+                const response = await fetch(`${API_BASE}/settings/config/admins`);
+                const data = await response.json();
+                
+                if (data.admin_ids && data.admin_ids.length > 0) {
+                    const adminList = document.getElementById('adminList');
+                    adminList.innerHTML = data.admin_ids.map(id => 
+                        `<li>ID: ${id}</li>`
+                    ).join('');
+                    document.getElementById('adminInfo').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки информации об админах:', error);
+            }
+        }
+
+        // Показ сообщения
+        function showMessage(text, type = 'info') {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            
+            setTimeout(() => {
+                messageDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        // Обработка формы входа
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const telegramId = document.getElementById('telegramId').value;
+            const loginBtn = document.getElementById('loginBtn');
+            
+            if (!telegramId) {
+                showMessage('Введите Telegram ID', 'error');
+                return;
+            }
+            
+            loginBtn.disabled = true;
+            loginBtn.textContent = '⏳ Проверка...';
+            
+            try {
+                const response = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        telegram_id: parseInt(telegramId)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage('Успешная авторизация! Перенаправление...', 'success');
+                    
+                    // Сохраняем сессию
+                    localStorage.setItem('admin_session', data.session_key);
+                    localStorage.setItem('admin_info', JSON.stringify(data.admin));
+                    
+                    // Перенаправляем на админку с сессией
+                    setTimeout(() => {
+                        // Создаем запрос с заголовком сессии
+                        fetch('/', {
+                            method: 'GET',
+                            headers: {
+                                'x-session-key': data.session_key
+                            }
+                        }).then(response => {
+                            if (response.ok) {
+                                // Если успешно, перенаправляем
+                                window.location.href = '/';
+                            } else {
+                                // Если ошибка, показываем страницу входа
+                                window.location.href = '/';
+                            }
+                        }).catch(() => {
+                            // В случае ошибки просто перенаправляем
+                            window.location.href = '/';
+                        });
+                    }, 1500);
+                } else {
+                    showMessage(data.message || 'Ошибка авторизации', 'error');
+                }
+                
+            } catch (error) {
+                console.error('Ошибка авторизации:', error);
+                showMessage('Ошибка подключения к серверу', 'error');
+            } finally {
+                loginBtn.disabled = false;
+                loginBtn.textContent = '🔐 Войти в панель управления';
+            }
+        });
+
+        // Проверка существующей сессии при загрузке страницы
+        async function checkExistingSession() {
+            const sessionKey = localStorage.getItem('admin_session');
+            if (sessionKey) {
+                try {
+                    // Проверяем сессию через API вместо прямого запроса к главной странице
+                    const response = await fetch(`${API_BASE}/auth/validate-session`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            session_key: sessionKey
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        if (data.valid) {
+                            // Сессия валидна, перенаправляем в админку
+                            window.location.href = '/';
+                            return;
+                        } else {
+                            // Сессия невалидна, очищаем localStorage
+                            localStorage.removeItem('admin_session');
+                            localStorage.removeItem('admin_info');
+                        }
+                    } else {
+                        // Ошибка API, очищаем localStorage
+                        localStorage.removeItem('admin_session');
+                        localStorage.removeItem('admin_info');
+                    }
+                } catch (error) {
+                    console.error('Ошибка проверки сессии:', error);
+                    localStorage.removeItem('admin_session');
+                    localStorage.removeItem('admin_info');
+                }
+            }
+        }
+
+        // Загружаем информацию об админах при загрузке страницы
+        loadAdminInfo();
+        
+        // Проверяем существующую сессию только один раз
+        checkExistingSession();
+    </script>
+</body>
+</html>

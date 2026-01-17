@@ -1,0 +1,91 @@
+---
+description: "Complete project summary and recent developments"
+---
+
+# Project Summary and Recent Developments
+
+## Project Status
+This is a mature Telegram bot project with comprehensive web admin panel functionality.
+
+## Recent Major Features Added
+
+### Custom Tags System
+- Complete CRUD operations for custom tags
+- Transliteration from Russian to Latin
+- Integration in post creation and settings
+- TagManager JavaScript class for frontend management
+
+### Contact System with FSM
+- Multi-step contact request flow
+- Admin-configurable FSM questions
+- Support for collecting name, phone, and messages
+- Integration with bot inline keyboards
+
+### Enhanced Post Creation
+- Modal-based post creation interface
+- Checkbox memory system for user preferences
+- Icon display control (📄)
+- Favorites button toggle
+- Contact button integration
+
+### Media File Management
+- File upload system for posts and welcome messages
+- Support for photos, videos, documents, audio
+- File ID storage and retrieval
+- Progress indicators and error handling
+
+## Technical Architecture
+
+### Backend Stack
+- **Bot**: aiogram 3.22.0 with async/await
+- **Web API**: FastAPI with async endpoints
+- **Database**: SQLite with SQLAlchemy ORM
+- **FSM**: aiogram FSM for multi-step interactions
+
+### Frontend Stack
+- **Interface**: Single HTML file with vanilla JavaScript
+- **Styling**: Modular CSS with responsive design
+- **Components**: Reusable JavaScript classes
+- **State Management**: localStorage for user preferences
+
+### Database Schema
+- Users, Content, Categories, Sections
+- Custom tags with CRUD operations
+- Welcome messages with media support
+- Bot settings and configuration
+
+## Key Files and Their Purposes
+
+### Core Application
+- [main.py](mdc:main.py) - Bot startup and configuration
+- [start_web_admin.py](mdc:start_web_admin.py) - Web admin startup
+- [admin_panel_improved.html](mdc:admin_panel_improved.html) - Main admin interface
+
+### Backend Components
+- [src/info_bot/database/models.py](mdc:src/info_bot/database/models.py) - Database models
+- [src/info_bot/mini_app/web_api.py](mdc:src/info_bot/mini_app/web_api.py) - API endpoints
+- [src/info_bot/handlers/content.py](mdc:src/info_bot/handlers/content.py) - Bot content handlers
+
+### Frontend Components
+- [js/tag_manager.js](mdc:js/tag_manager.js) - Tag management system
+- [css/tag_manager.css](mdc:css/tag_manager.css) - Tag system styling
+
+## Development Guidelines
+- Follow async/await patterns throughout
+- Use proper error handling and logging
+- Implement user-friendly interfaces
+- Maintain database consistency
+- Test all functionality thoroughly
+
+## Current Capabilities
+✅ Content management with sections/categories  
+✅ User favorites system  
+✅ Custom tags with transliteration  
+✅ Welcome messages with media  
+✅ Contact system with FSM  
+✅ File upload and management  
+✅ Admin panel with full CRUD  
+✅ Analytics and user tracking  
+✅ Responsive design and UX  
+
+This project represents a complete, production-ready Telegram bot solution with comprehensive admin capabilities.

@@ -1,0 +1,333 @@
+---
+description: "Best practices for developing welcome messages system in admin panel and chatbot integration"
+---
+
+# 🎯 Welcome Messages Development Guide
+
+## 📋 Overview
+
+This guide covers the complete development lifecycle for welcome messages system, including admin panel CRUD operations, media file management, order control, and bot integration. Based on real development experience with common errors and proven solutions.
+
+## 🏗️ System Architecture
+
+### Database Schema
+```sql
+-- Welcome messages table with media order support
+CREATE TABLE welcome_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title VARCHAR(255) NOT NULL,
+    text TEXT,
+    
+    -- Media files with order control
+    photo_file_id VARCHAR(255),
+    photo_order INTEGER DEFAULT 1,
+    video_file_id VARCHAR(255), 
+    video_order INTEGER DEFAULT 2,
+    document_file_id VARCHAR(255),
+    document_order INTEGER DEFAULT 3,
+    audio_file_id VARCHAR(255),
+    audio_order INTEGER DEFAULT 4,
+    voice_file_id VARCHAR(255),
+    voice_order INTEGER DEFAULT 5,
+    video_note_file_id VARCHAR(255),
+    video_note_order INTEGER DEFAULT 6,
+    
+    -- Display settings
+    parse_mode VARCHAR(20),
+    disable_web_page_preview BOOLEAN DEFAULT FALSE,
+    
+    -- Interactive elements
+    button_text VARCHAR(100),
+    button_url VARCHAR(500),
+    button_callback VARCHAR(100),
+    
+    -- Status control
+    is_active BOOLEAN DEFAULT FALSE,
+    order_index INTEGER DEFAULT 0,
+    
+    -- Metadata
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### Key Files
+- [admin_panel_improved.html](mdc:admin_panel_improved.html) - Frontend admin interface
+- [src/info_bot/services/welcome_service.py](mdc:src/info_bot/services/welcome_service.py) - Bot welcome logic
+- [src/info_bot/mini_app/web_api.py](mdc:src/info_bot/mini_app/web_api.py) - Backend API
+- [src/info_bot/api/database_api.py](mdc:src/info_bot/api/database_api.py) - Database operations
+- [src/info_bot/database/models.py](mdc:src/info_bot/database/models.py) - SQLAlchemy models
+
+## 🚨 Common Errors & Solutions
+
+### 1. Media Order Not Working in Bot
+**Error**: Bot displays media files in hardcoded order (photo → video → document → audio → voice → video_note) ignoring order fields.
+
+**Solution**: Implement dynamic media sorting in [src/info_bot/services/welcome_service.py](mdc:src/info_bot/services/welcome_service.py):
+```python
+# ❌ Wrong: Hardcoded order
+if welcome_msg.photo_file_id:
+    await message.answer_photo(...)
+if welcome_msg.video_file_id:
+    await message.answer_video(...)
+
+# ✅ Correct: Dynamic sorting by order
+media_items = []
+if welcome_msg.photo_file_id:
+    media_items.append({
+        'type': 'photo',
+        'file_id': welcome_msg.photo_file_id,
+        'order': getattr(welcome_msg, 'photo_order', 1),
+        'supports_caption': True
+    })
+# ... add other media types
+
+media_items.sort(key=lambda x: x['order'])  # Sort by order field
+for media_item in media_items:
+    # Send media in correct order
+```
+
+### 2. Settings Not Saving During Edit
+**Error**: Welcome message settings are not saved when editing in admin panel.
+
+**Root Cause**: Database API methods missing media order fields in return data.
+
+**Solution**: Ensure ALL database API methods return complete data including media order fields:
+```python
+# ❌ Missing media order fields
+return {
+    "id": message.id,
+    "title": message.title,
+    "photo_file_id": message.photo_file_id,
+    # Missing: photo_order, video_order, etc.
+}
+
+# ✅ Complete data with all fields
+return {
+    "id": message.id,
+    "title": message.title,
+    "photo_file_id": message.photo_file_id,
+    "photo_order": message.photo_order,
+    "video_file_id": message.video_file_id,
+    "video_order": message.video_order,
+    # ... all other fields
+}
+```
+
+### 3. File ID Not Loading During Edit
+**Error**: When editing welcome message, File IDs are not loaded into form fields.
+
+**Solution**: Ensure `loadWelcomeMessageData` function populates ALL media fields:
+```javascript
+// ✅ Load all media file IDs and orders
+document.getElementById('welcomePhoto').value = message.photo_file_id || '';
+document.getElementById('welcomePhotoOrder').value = message.photo_order || 1;
+document.getElementById('welcomeVideo').value = message.video_file_id || '';
+document.getElementById('welcomeVideoOrder').value = message.video_order || 2;
+// ... for all media types
+```
+
+### 4. Previous File ID Pre-filling Issue
+**Error**: When clicking "Получить ID" for new media, previous File ID is incorrectly pre-filled.
+
+**Solution**: Clear input field before initiating new File ID request:
+```javascript
+// ✅ Clear field before new request
+function getVoiceId() {
+    const input = document.getElementById('welcomeVoice');
+    input.value = '';  // Clear previous value
+    // ... initiate new request
+}
+```
+
+### 5. Unicode Encoding Errors in Migration Scripts
+**Error**: `UnicodeEncodeError: 'charmap' codec can't encode character` in migration scripts.
+
+**Solution**: Remove emoji characters from print statements:
+```python
+# ❌ Causes encoding error
+print("✅ Migration completed!")
+
+# ✅ Safe text only
+print("SUCCESS: Migration completed!")
+```
+
+### 6. Modal Layout Issues
+**Error**: Modal window overlapping or shifting layout.
+
+**Solution**: Implement proper CSS positioning and z-index:
+```css
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    max-width: 90%;
+    max-height: 90%;
+    overflow-y: auto;
+    position: relative;
+}
+```
+
+## 🛠️ Development Best Practices
+
+### Frontend Development
+1. **Form Validation**: Always validate required fields before submission
+2. **Error Handling**: Implement comprehensive error handling with user-friendly messages
+3. **Loading States**: Show loading indicators during async operations
+4. **Confirmation Dialogs**: Ask for confirmation before destructive actions
+5. **File Upload Feedback**: Provide visual feedback during file uploads
+
+### Backend Development
+1. **Data Validation**: Use Pydantic models for request/response validation
+2. **Error Logging**: Log all errors with context for debugging
+3. **Database Transactions**: Use proper transaction management
+4. **API Consistency**: Maintain consistent response format across all endpoints
+5. **Security**: Validate admin access for all operations
+
+### Database Operations
+1. **Migration Safety**: Always backup before running migrations
+2. **Field Defaults**: Set appropriate default values for new fields
+3. **Index Optimization**: Add indexes for frequently queried fields
+4. **Data Integrity**: Use foreign key constraints where appropriate
+5. **Rollback Planning**: Prepare rollback scripts for failed migrations
+
+## 🔧 Implementation Checklist
+
+### Admin Panel Features
+- [ ] Create welcome message modal with all fields
+- [ ] Implement media file upload with progress feedback
+- [ ] Add media order input fields (1-6)
+- [ ] Create "Получить ID" buttons for voice/video notes
+- [ ] Implement File ID deletion with confirmation
+- [ ] Add form validation and error handling
+- [ ] Create welcome message list with edit/delete actions
+- [ ] Implement activation/deactivation functionality
+
+### Bot Integration
+- [ ] Implement media sorting by order fields
+- [ ] Handle caption attachment to first appropriate media
+- [ ] Support all media types (photo, video, document, audio, voice, video_note)
+- [ ] Implement user data tag replacement ({first_name}, {username}, etc.)
+- [ ] Add URL validation and correction for buttons
+- [ ] Handle keyboard creation and callback processing
+- [ ] Implement fallback to default welcome message
+
+### API Endpoints
+- [ ] GET /api/welcome-messages - List all messages
+- [ ] GET /api/welcome-messages/{id} - Get specific message
+- [ ] POST /api/welcome-messages - Create new message
+- [ ] PUT /api/welcome-messages/{id} - Update existing message
+- [ ] DELETE /api/welcome-messages/{id} - Delete message
+- [ ] POST /api/welcome-messages/{id}/activate - Activate message
+- [ ] POST /api/welcome-messages/{id}/deactivate - Deactivate message
+
+### Database Schema
+- [ ] Add all media file ID fields
+- [ ] Add corresponding order fields for each media type
+- [ ] Set appropriate default values
+- [ ] Add proper indexes
+- [ ] Implement migration scripts
+
+## 🧪 Testing Guidelines
+
+### Frontend Testing
+1. Test all form fields save correctly
+2. Verify media file uploads work
+3. Test File ID retrieval for voice/video notes
+4. Confirm media order changes affect display
+5. Test error handling and validation
+6. Verify modal functionality
+
+### Backend Testing
+1. Test all CRUD operations
+2. Verify media order sorting
+3. Test activation/deactivation logic
+4. Confirm user data tag replacement
+5. Test URL validation and correction
+6. Verify admin access control
+
+### Integration Testing
+1. Create welcome message in admin panel
+2. Verify it displays correctly in bot
+3. Test media order functionality
+4. Confirm button interactions work
+5. Test with multiple media types
+6. Verify fallback to default message
+
+## 📝 Code Examples
+
+### Media Order Implementation
+```python
+# Sort media by order and send sequentially
+media_items = []
+if welcome_msg.photo_file_id:
+    media_items.append({
+        'type': 'photo',
+        'file_id': welcome_msg.photo_file_id,
+        'order': getattr(welcome_msg, 'photo_order', 1),
+        'supports_caption': True
+    })
+# ... add other media types
+
+media_items.sort(key=lambda x: x['order'])
+
+for i, media_item in enumerate(media_items):
+    send_caption = welcome_text if (i == 0 and media_item['supports_caption']) else None
+    # Send media with proper caption handling
+```
+
+### File ID Deletion with Confirmation
+```javascript
+function clearFileId(fileIdElementId, orderElementId = null) {
+    const fileIdElement = document.getElementById(fileIdElementId);
+    const orderElement = orderElementId ? document.getElementById(orderElementId) : null;
+    
+    if (!fileIdElement || !fileIdElement.value.trim()) {
+        showNotification('Нет File ID для удаления', 'info');
+        return;
+    }
+
+    const mediaType = fileIdElementId.replace('welcome', '').toLowerCase();
+    const displayName = mediaTypeNames[mediaType] || mediaType;
+    const confirmMessage = `Вы уверены, что хотите удалить File ID для ${displayName}?`;
+
+    if (confirm(confirmMessage)) {
+        fileIdElement.value = '';
+        if (orderElement) {
+            orderElement.value = '';
+        }
+        showNotification(`File ID для ${displayName} удален`, 'success');
+    }
+}
+```
+
+## 🚀 Performance Optimization
+
+1. **Database Queries**: Use proper indexing and avoid N+1 queries
+2. **File Uploads**: Implement progress indicators and chunked uploads
+3. **Caching**: Cache frequently accessed data
+4. **Async Operations**: Use async/await for all I/O operations
+5. **Error Recovery**: Implement retry logic for failed operations
+
+## 🔒 Security Considerations
+
+1. **Input Validation**: Validate all user inputs
+2. **File Type Restrictions**: Limit allowed file types and sizes
+3. **Admin Access Control**: Verify admin permissions for all operations
+4. **SQL Injection Prevention**: Use parameterized queries
+5. **XSS Protection**: Sanitize user-generated content
+
+This guide ensures robust, maintainable welcome message system development with proper error handling and user experience.

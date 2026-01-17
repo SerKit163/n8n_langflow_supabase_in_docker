@@ -1,0 +1,52 @@
+---
+description: "Media file management and upload system"
+---
+
+# Media File Management
+
+## File Upload System
+Handles Telegram file uploads and File ID management for posts and welcome messages.
+
+## Supported Media Types
+- Photos (image/*)
+- Videos (video/*)
+- Documents (application/*)
+- Audio files (audio/*)
+- Voice messages
+
+## File ID Workflow
+1. User selects file in admin panel
+2. File is uploaded to Telegram via bot
+3. File ID is stored in database
+4. File ID is used for sending media in bot
+
+## Database Storage
+File IDs stored in content and welcome message tables:
+- `photo_file_id`
+- `video_file_id` 
+- `document_file_id`
+- `audio_file_id`
+- `voice_file_id`
+
+## Frontend Implementation
+- File input handlers in [admin_panel_improved.html](mdc:admin_panel_improved.html)
+- Upload progress indicators
+- File validation and error handling
+
+## Backend API
+- File upload endpoints in [src/info_bot/mini_app/web_api.py](mdc:src/info_bot/mini_app/web_api.py)
+- Bot integration for file handling
+- Proper error handling and validation
+
+## Best Practices
+- Validate file types and sizes
+- Handle upload errors gracefully
+- Provide user feedback during uploads
+- Store File IDs securely
+- Implement file cleanup for unused files
+
+## Security Considerations
+- File type validation
+- Size limits
+- Bot token security
+- File ID validation

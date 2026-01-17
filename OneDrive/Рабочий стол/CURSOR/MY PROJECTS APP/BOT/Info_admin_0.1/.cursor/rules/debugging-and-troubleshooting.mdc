@@ -1,0 +1,66 @@
+---
+description: "Debugging patterns and common troubleshooting"
+---
+
+# Debugging and Troubleshooting
+
+## Common Issues and Solutions
+
+### Bot Not Responding
+1. Check bot token validity in database
+2. Verify bot is running (`python main.py`)
+3. Check logs for errors
+4. Ensure database connection is working
+
+### Web Admin Panel Issues
+1. Check if web server is running (`python start_web_admin.py`)
+2. Verify port 8084 is not occupied
+3. Check browser console for JavaScript errors
+4. Verify API endpoints are responding
+
+### Database Issues
+1. Check SQLite file permissions
+2. Verify database schema is up to date
+3. Run migration scripts if needed
+4. Check for database locks
+
+### Tag System Issues
+1. Verify TagManager instances are initialized
+2. Check API endpoints for tags
+3. Ensure proper DOM element IDs
+4. Check for JavaScript errors in console
+
+## Debugging Tools
+
+### Logging
+- Bot logs: Console output with timestamps
+- Web API logs: FastAPI logging
+- Database logs: SQLAlchemy query logging
+
+### Browser DevTools
+- Console for JavaScript errors
+- Network tab for API call debugging
+- Elements tab for DOM inspection
+
+### Database Inspection
+- Use SQLite browser tools
+- Check table schemas
+- Verify data integrity
+
+## Testing Patterns
+- Create test posts with various configurations
+- Test tag creation and editing
+- Verify FSM flows work correctly
+- Test file uploads and media handling
+
+## Error Handling
+- Always wrap async operations in try-catch
+- Provide meaningful error messages to users
+- Log detailed error information
+- Implement proper fallbacks
+
+## Performance Monitoring
+- Monitor database query performance
+- Check memory usage for large datasets
+- Optimize API response times
+- Monitor file upload performance

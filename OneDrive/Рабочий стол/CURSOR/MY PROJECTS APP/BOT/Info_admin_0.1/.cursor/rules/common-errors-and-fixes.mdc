@@ -1,0 +1,558 @@
+---
+description: "Common errors, their causes, and proven solutions from real development experience"
+globs: *.py,*.html,*.js,*.json
+---
+
+# 🐛 Common Errors and Fixes
+
+## Python Errors
+
+### Unicode Encoding Errors
+```python
+# ❌ Problem: UnicodeEncodeError in Windows
+print("✅ Приветственное сообщение создано!")
+# UnicodeEncodeError: 'charmap' codec can't encode character
+
+# ✅ Solution 1: Remove emojis from print statements
+print("SUCCESS: Приветственное сообщение создано!")
+
+# ✅ Solution 2: Configure encoding
+import sys
+sys.stdout.reconfigure(encoding='utf-8')
+
+# ✅ Solution 3: Use logging instead of print
+import logging
+logger = logging.getLogger(__name__)
+logger.info("Приветственное сообщение создано успешно")
+```
+
+### Import Errors
+```python
+# ❌ Problem: ModuleNotFoundError
+from ..services.admin_service import AdminService
+# ModuleNotFoundError: No module named 'src.info_bot.services.admin_service'
+
+# ✅ Solution: Ensure file exists and check import path
+# 1. Create missing file: src/info_bot/services/admin_service.py
+# 2. Check __init__.py files in all directories
+# 3. Verify relative import paths
+
+# ✅ Good: Proper import structure
+from .database.database import DatabaseService
+from .database.models import Admin
+from typing import Optional
+```
+
+### Database Connection Issues
+```python
+# ❌ Problem: Database connection errors
+# sqlite3.OperationalError: database is locked
+
+# ✅ Solution: Proper connection management
+class DatabaseService:
+    async def get_session(self):
+        """Get database session with proper cleanup"""
+        try:
+            session = self.session_factory()
+            yield session
+        except Exception as e:
+            logger.error(f"Database session error: {e}")
+            raise
+        finally:
+            await session.close()  # Ensure session is closed
+```
+
+### SQLAlchemy Errors
+```python
+# ❌ Problem: NOT NULL constraint violation
+# sqlite3.IntegrityError: NOT NULL constraint failed: users.is_premium
+
+# ✅ Solution: Provide default values for NOT NULL fields
+class User(Base):
+    is_premium = Column(Boolean, default=False, nullable=False)  # Always provide default
+    
+# ✅ Good: Safe user creation
+async def create_user(self, telegram_id: int, **kwargs):
+    user = User(
+        telegram_id=telegram_id,
+        is_premium=False,  # Explicitly set NOT NULL field
+        **kwargs
+    )
+```
+
+## FastAPI Errors
+
+### CORS Issues
+```python
+# ❌ Problem: CORS errors in browser
+# Access to fetch at 'http://localhost:8084/api/users' from origin 'http://localhost:3000' has been blocked by CORS policy
+
+# ✅ Solution: Proper CORS configuration
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://localhost:8084"],  # Specific origins
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
+```
+
+### File Upload Errors
+```python
+# ❌ Problem: File upload size limits
+# Request entity too large
+
+# ✅ Solution: Configure file size limits
+from fastapi import FastAPI, UploadFile, File
+import aiofiles
+
+app = FastAPI()
+
+@app.post("/upload")
+async def upload_file(file: UploadFile = File(...)):
+    # Check file size
+    if file.size > 50 * 1024 * 1024:  # 50MB
+        raise HTTPException(status_code=413, detail="File too large")
+    
+    # Validate file type
+    allowed_types = ["image/jpeg", "image/png", "video/mp4"]
+    if file.content_type not in allowed_types:
+        raise HTTPException(status_code=400, detail="File type not allowed")
+```
+
+### Pydantic Validation Errors
+```python
+# ❌ Problem: Validation errors
+# ValidationError: 1 validation error for UserCreate
+
+# ✅ Solution: Proper validation with custom validators
+from pydantic import BaseModel, validator
+
+class UserCreate(BaseModel):
+    username: str
+    email: str
+    
+    @validator('username')
+    def validate_username(cls, v):
+        if len(v) < 3:
+            raise ValueError('Username must be at least 3 characters')
+        return v
+    
+    @validator('email')
+    def validate_email(cls, v):
+        if '@' not in v:
+            raise ValueError('Invalid email format')
+        return v
+```
+
+## JavaScript Errors
+
+### Fetch API Errors
+```javascript
+// ❌ Problem: Fetch errors not handled properly
+fetch('/api/users')
+    .then(response => response.json())
+    .then(data => console.log(data));  // No error handling
+
+// ✅ Solution: Comprehensive error handling
+async function fetchUsers() {
+    try {
+        const response = await fetch('/api/users');
+        
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        return data;
+        
+    } catch (error) {
+        console.error('Error fetching users:', error);
+        showNotification('Ошибка загрузки пользователей', 'error');
+        throw error;
+    }
+}
+```
+
+### DOM Element Errors
+```javascript
+// ❌ Problem: Element not found
+// TypeError: Cannot read property 'innerHTML' of null
+
+// ✅ Solution: Check element existence
+function displayData(data) {
+    const element = document.getElementById('dataContainer');
+    if (!element) {
+        console.error('dataContainer element not found');
+        return;
+    }
+    
+    element.innerHTML = data.map(item => `<div>${item.name}</div>`).join('');
+}
+```
+
+### Form Data Errors
+```javascript
+// ❌ Problem: FormData not working as expected
+const formData = new FormData(form);
+const response = await fetch('/api/upload', {
+    method: 'POST',
+    body: formData
+});  // Missing file data
+
+// ✅ Solution: Proper FormData handling
+async function uploadFile(fileInput) {
+    const file = fileInput.files[0];
+    if (!file) {
+        showNotification('Файл не выбран', 'error');
+        return;
+    }
+    
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('type', 'photo');
+    
+    try {
+        const response = await fetch('/api/upload-file', {
+            method: 'POST',
+            body: formData  // Don't set Content-Type header for FormData
+        });
+        
+        if (response.ok) {
+            const result = await response.json();
+            showNotification('Файл загружен успешно', 'success');
+        }
+    } catch (error) {
+        console.error('Upload error:', error);
+        showNotification('Ошибка загрузки файла', 'error');
+    }
+}
+```
+
+## HTML/CSS Errors
+
+### Modal Layout Issues
+```html
+<!-- ❌ Problem: Modal not displaying properly -->
+<div class="modal">
+    <div class="modal-content">
+        <!-- Content -->
+    </div>
+</div>
+
+<!-- ✅ Solution: Proper modal structure with overlay -->
+<div class="modal-overlay" id="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Title</h2>
+            <button class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <!-- Content -->
+        </div>
+        <div class="modal-footer">
+            <!-- Actions -->
+        </div>
+    </div>
+</div>
+```
+
+```css
+/* ✅ Solution: Proper modal CSS */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    max-width: 90vw;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+```
+
+### Table Overflow Issues
+```css
+/* ❌ Problem: Table content overflowing container */
+.table-container {
+    width: 100%;
+}
+
+/* ✅ Solution: Proper table overflow handling */
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+}
+
+.table-container table {
+    width: 100%;
+    table-layout: fixed;
+    min-width: 600px;
+}
+
+.table-container td {
+    word-wrap: break-word;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 200px;
+}
+
+.table-container td:hover {
+    white-space: normal;
+    overflow: visible;
+}
+```
+
+## Database Errors
+
+### Migration Issues
+```python
+# ❌ Problem: Table already exists error
+# sqlalchemy.exc.OperationalError: table 'welcome_messages' already exists
+
+# ✅ Solution: Check table existence before creation
+async def migrate_database():
+    async with db_service.get_session() as session:
+        # Check if table exists
+        result = await session.execute(
+            text("SELECT name FROM sqlite_master WHERE type='table' AND name='welcome_messages'")
+        )
+        table_exists = result.fetchone() is not None
+        
+        if not table_exists:
+            WelcomeMessage.__table__.create(db_service.engine.sync_engine, checkfirst=True)
+            logger.info("✅ Table created successfully")
+        else:
+            logger.info("✅ Table already exists")
+```
+
+### Foreign Key Constraint Errors
+```python
+# ❌ Problem: Foreign key constraint violation
+# sqlite3.IntegrityError: FOREIGN KEY constraint failed
+
+# ✅ Solution: Proper foreign key handling
+class Content(Base):
+    section_id = Column(Integer, ForeignKey('sections.id'), nullable=False)
+    
+    # Ensure section exists before creating content
+    async def create_content(self, section_id: int, **kwargs):
+        # Check if section exists
+        section = await self.get_section(section_id)
+        if not section:
+            raise ValueError(f"Section {section_id} not found")
+        
+        content = Content(section_id=section_id, **kwargs)
+        # ... rest of creation logic
+```
+
+## Configuration Errors
+
+### Environment Variable Issues
+```python
+# ❌ Problem: Missing environment variables
+# KeyError: 'BOT_TOKEN'
+
+# ✅ Solution: Safe environment variable loading
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Config:
+    def __init__(self):
+        self.bot_token = os.getenv('BOT_TOKEN')
+        if not self.bot_token:
+            raise ValueError("BOT_TOKEN environment variable is required")
+        
+        self.admin_ids = os.getenv('ADMIN_IDS', '').split(',')
+        self.admin_ids = [int(id.strip()) for id in self.admin_ids if id.strip()]
+        
+        if not self.admin_ids:
+            raise ValueError("At least one ADMIN_ID is required")
+```
+
+### Path Issues
+```python
+# ❌ Problem: File not found errors
+# FileNotFoundError: [Errno 2] No such file or directory: 'logs/info_bot.log'
+
+# ✅ Solution: Create directories if they don't exist
+import os
+from pathlib import Path
+
+def setup_logging():
+    log_dir = Path('logs')
+    log_dir.mkdir(exist_ok=True)  # Create directory if it doesn't exist
+    
+    log_file = log_dir / 'info_bot.log'
+    
+    logging.basicConfig(
+        filename=str(log_file),
+        level=logging.INFO,
+        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+```
+
+## Telegram Bot Errors
+
+### Bot Token Issues
+```python
+# ❌ Problem: Invalid bot token
+# aiogram.exceptions.TelegramUnauthorizedError: Unauthorized
+
+# ✅ Solution: Validate bot token
+async def validate_bot_token(token: str) -> bool:
+    try:
+        bot = Bot(token=token)
+        me = await bot.get_me()
+        await bot.session.close()
+        return True
+    except Exception as e:
+        logger.error(f"Invalid bot token: {e}")
+        return False
+```
+
+### Message Sending Errors
+```python
+# ❌ Problem: Message sending failures
+# aiogram.exceptions.TelegramBadRequest: Chat not found
+
+# ✅ Solution: Handle Telegram API errors
+async def send_message_safe(bot: Bot, chat_id: int, text: str, **kwargs):
+    try:
+        await bot.send_message(chat_id=chat_id, text=text, **kwargs)
+    except TelegramBadRequest as e:
+        if "Chat not found" in str(e):
+            logger.warning(f"Chat {chat_id} not found")
+        elif "User is deactivated" in str(e):
+            logger.warning(f"User {chat_id} is deactivated")
+        else:
+            logger.error(f"Telegram API error: {e}")
+    except Exception as e:
+        logger.error(f"Unexpected error sending message: {e}")
+```
+
+## Common Debugging Techniques
+
+### Logging Setup
+```python
+# ✅ Good: Comprehensive logging setup
+import logging
+import sys
+
+def setup_logging(level=logging.INFO, log_file=None):
+    """Setup logging configuration"""
+    
+    # Create formatter
+    formatter = logging.Formatter(
+        '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+    )
+    
+    # Console handler
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(formatter)
+    
+    handlers = [console_handler]
+    
+    # File handler if specified
+    if log_file:
+        file_handler = logging.FileHandler(log_file, encoding='utf-8')
+        file_handler.setFormatter(formatter)
+        handlers.append(file_handler)
+    
+    # Configure root logger
+    logging.basicConfig(
+        level=level,
+        handlers=handlers,
+        force=True
+    )
+```
+
+### Error Tracking
+```python
+# ✅ Good: Error tracking and reporting
+class ErrorTracker:
+    def __init__(self):
+        self.errors = []
+    
+    def log_error(self, error_type: str, message: str, context: dict = None):
+        """Log error with context"""
+        error_entry = {
+            "timestamp": datetime.utcnow().isoformat(),
+            "type": error_type,
+            "message": message,
+            "context": context or {}
+        }
+        self.errors.append(error_entry)
+        logger.error(f"{error_type}: {message}", extra={"context": context})
+    
+    def get_error_summary(self):
+        """Get summary of recent errors"""
+        return {
+            "total_errors": len(self.errors),
+            "recent_errors": self.errors[-10:]
+        }
+```
+
+### Testing Utilities
+```python
+# ✅ Good: Testing utilities
+async def test_database_connection():
+    """Test database connection"""
+    try:
+        async with db_service.get_session() as session:
+            await session.execute(text("SELECT 1"))
+            logger.info("✅ Database connection successful")
+            return True
+    except Exception as e:
+        logger.error(f"❌ Database connection failed: {e}")
+        return False
+
+async def test_api_endpoints():
+    """Test API endpoints"""
+    endpoints = [
+        '/api/stats',
+        '/api/users',
+        '/api/sections'
+    ]
+    
+    for endpoint in endpoints:
+        try:
+            response = await client.get(endpoint)
+            if response.status_code == 200:
+                logger.info(f"✅ {endpoint} - OK")
+            else:
+                logger.warning(f"⚠️ {endpoint} - Status: {response.status_code}")
+        except Exception as e:
+            logger.error(f"❌ {endpoint} - Error: {e}")
+```
+
+## Error Prevention Best Practices
+
+1. **Input Validation**: Always validate inputs before processing
+2. **Error Handling**: Use try-catch blocks for all async operations
+3. **Logging**: Log errors with sufficient context for debugging
+4. **Testing**: Write tests for error conditions
+5. **Graceful Degradation**: Handle errors gracefully without crashing
+6. **User Feedback**: Provide clear error messages to users
+7. **Monitoring**: Monitor for errors in production
+8. **Documentation**: Document common error scenarios and solutions
+9. **Code Reviews**: Review code for potential error conditions
+10. **Defensive Programming**: Assume things can go wrong and plan accordingly

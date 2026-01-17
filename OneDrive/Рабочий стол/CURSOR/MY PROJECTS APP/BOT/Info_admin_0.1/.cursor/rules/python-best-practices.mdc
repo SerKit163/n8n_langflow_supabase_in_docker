@@ -1,0 +1,186 @@
+---
+description: "Python best practices и стандарты кодирования для проекта"
+globs: *.py
+---
+
+# 🐍 Python Best Practices
+
+## Типизация и импорты
+
+### Порядок импортов
+```python
+# 1. Стандартная библиотека
+import os
+import logging
+from typing import Optional, List, Dict, Any
+from datetime import datetime
+
+# 2. Сторонние библиотеки
+from fastapi import FastAPI, HTTPException
+from sqlalchemy import select
+from aiogram import Bot, Dispatcher
+
+# 3. Локальные импорты
+from .models import User, Admin
+from .services import UserService
+```
+
+### Типизация функций
+```python
+async def get_user(user_id: int) -> Optional[User]:
+    """Получить пользователя по ID с документацией"""
+    try:
+        return await user_service.get_by_id(user_id)
+    except Exception as e:
+        logger.error(f"Error getting user {user_id}: {e}")
+        return None
+```
+
+## Обработка ошибок
+
+### Специфичные исключения
+```python
+try:
+    result = await database_operation()
+    return result
+except ValueError as e:
+    logger.error(f"Validation error: {e}")
+    raise HTTPException(status_code=400, detail=str(e))
+except Exception as e:
+    logger.error(f"Unexpected error: {e}")
+    raise HTTPException(status_code=500, detail="Internal server error")
+```
+
+### Логирование
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+
+# Структурированное логирование
+logger.info(f"User {user_id} created successfully")
+logger.error(f"Database error for user {user_id}: {error}")
+logger.debug(f"Processing request {request_id}")
+```
+
+## Асинхронное программирование
+
+### Правильное использование async/await
+```python
+async def process_users():
+    """Обработка пользователей асинхронно"""
+    try:
+        users = await user_service.get_all_users()
+        
+        # Параллельная обработка
+        tasks = [process_user(user) for user in users]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        return results
+    except Exception as e:
+        logger.error(f"Error processing users: {e}")
+        raise
+```
+
+### Управление сессиями БД
+```python
+async def get_db_session():
+    """Получение сессии БД с правильным управлением ресурсами"""
+    try:
+        async with db_service.get_session() as session:
+            yield session
+    except Exception as e:
+        logger.error(f"Database session error: {e}")
+        raise HTTPException(status_code=500, detail="Database error")
+```
+
+## Валидация данных
+
+### Pydantic модели
+```python
+from pydantic import BaseModel, validator
+
+class UserCreate(BaseModel):
+    username: str
+    email: str
+    
+    @validator('username')
+    def validate_username(cls, v):
+        if len(v) < 3:
+            raise ValueError('Username must be at least 3 characters')
+        return v
+    
+    @validator('email')
+    def validate_email(cls, v):
+        if '@' not in v:
+            raise ValueError('Invalid email format')
+        return v
+```
+
+## Конфигурация
+
+### Переменные окружения
+```python
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class Config:
+    def __init__(self):
+        self.bot_token = os.getenv('BOT_TOKEN')
+        if not self.bot_token:
+            raise ValueError("BOT_TOKEN environment variable is required")
+        
+        self.admin_ids = os.getenv('ADMIN_IDS', '').split(',')
+        self.admin_ids = [int(id.strip()) for id in self.admin_ids if id.strip()]
+```
+
+## Тестирование
+
+### Структура тестов
+```python
+import pytest
+from unittest.mock import AsyncMock
+
+@pytest.mark.asyncio
+async def test_user_creation():
+    """Тест создания пользователя"""
+    # Arrange
+    mock_service = AsyncMock()
+    mock_service.create_user.return_value = User(id=1, telegram_id=123)
+    
+    # Act
+    result = await create_user_service(mock_service, telegram_id=123)
+    
+    # Assert
+    assert result.id == 1
+    assert result.telegram_id == 123
+    mock_service.create_user.assert_called_once_with(telegram_id=123)
+```
+
+## Производительность
+
+### Кэширование
+```python
+from functools import lru_cache
+
+@lru_cache(maxsize=128)
+def get_config_value(key: str) -> str:
+    """Кэшированное получение конфигурации"""
+    return config_service.get_value(key)
+```
+
+### Оптимизация запросов
+```python
+# Хорошо: один запрос с JOIN
+async def get_content_with_section(content_id: int):
+    stmt = select(Content).options(joinedload(Content.section))
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none()
+
+# Плохо: N+1 запросов
+async def get_content_with_section_bad(content_id: int):
+    content = await session.get(Content, content_id)
+    section = await session.get(Section, content.section_id)  # Дополнительный запрос
+```

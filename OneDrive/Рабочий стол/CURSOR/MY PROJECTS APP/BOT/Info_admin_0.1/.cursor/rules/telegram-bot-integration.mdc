@@ -1,0 +1,594 @@
+---
+description: "Telegram bot development patterns, handlers, and best practices"
+---
+
+# 🤖 Telegram Bot Integration Guide
+
+## 🎯 Overview
+
+Comprehensive guide for developing Telegram bots with aiogram, including message handling, media processing, admin management, and integration with web admin panels.
+
+## 🏗️ System Architecture
+
+### Bot Architecture
+```
+Telegram Bot → Message Handlers → Service Layer → Database → Admin Panel
+```
+
+### Key Components
+- **Message Handlers**: Process incoming messages and commands
+- **Service Layer**: Business logic and data processing
+- **Database Integration**: User and content management
+- **Admin Panel Integration**: Web interface for bot management
+- **Media Processing**: File upload and File ID extraction
+
+## 🚨 Common Errors & Solutions
+
+### 1. Bot Token Issues
+**Error**: `Bot token not found in settings` or `Invalid bot token`
+
+**Root Cause**: Incorrect bot token configuration or retrieval.
+
+**Solution**: Implement proper bot token management:
+```python
+class InfoBotConfig:
+    def __init__(self, bot_token: str, super_admin_id: int):
+        self.bot_token = bot_token
+        self.super_admin_id = super_admin_id
+        self.database_url = "sqlite+aiosqlite:///./info_bot.db"
+        
+    @classmethod
+    def from_env(cls):
+        """Load configuration from environment variables"""
+        bot_token = os.getenv("BOT_TOKEN")
+        super_admin_id = int(os.getenv("SUPER_ADMIN_ID", "0"))
+        
+        if not bot_token:
+            raise ValueError("BOT_TOKEN environment variable is required")
+        
+        if super_admin_id <= 0:
+            raise ValueError("SUPER_ADMIN_ID must be positive")
+        
+        return cls(bot_token=bot_token, super_admin_id=super_admin_id)
+```
+
+### 2. Handler Registration Issues
+**Error**: `NameError: name 'router' is not defined` or handlers not working
+
+**Root Cause**: Incorrect router initialization or handler registration.
+
+**Solution**: Implement proper handler registration:
+```python
+async def register_handlers(dp: Dispatcher, config: InfoBotConfig):
+    """Register all bot handlers"""
+    try:
+        # Create router
+        router = Router()
+        
+        # Register start handlers
+        await register_start_handlers(router, config)
+        
+        # Register media handlers
+        await register_media_handlers(router, config)
+        
+        # Include router in dispatcher
+        dp.include_router(router)
+        
+        logger.info("Handlers registered successfully")
+        
+    except Exception as e:
+        logger.error(f"Error registering handlers: {e}")
+        raise
+```
+
+### 3. Media Handler Issues
+**Error**: Media messages not processed or File ID not extracted
+
+**Root Cause**: Incorrect media handler registration or processing logic.
+
+**Solution**: Implement proper media handling:
+```python
+async def register_media_handlers(router: Router, database_service):
+    """Register media handlers for File ID extraction"""
+    
+    @router.message()
+    async def handle_media_messages(message: Message):
+        """Handle all messages to check for media from admins"""
+        try:
+            # Check if user is admin/editor
+            user_id = message.from_user.id
+            is_admin = await database_service.is_admin(user_id)
+            
+            if not is_admin:
+                return  # Only process media from admins
+            
+            # Process media for File ID extraction
+            await process_media_for_file_id(message, database_service)
+            
+        except Exception as e:
+            logger.error(f"Error in media handler: {e}")
+
+async def process_media_for_file_id(message: Message, database_service):
+    """Process media messages to complete pending File ID requests"""
+    try:
+        user_id = message.from_user.id
+        file_id = None
+        media_type = None
+        
+        # Extract file_id and media_type based on message content
+        if message.photo:
+            file_id = message.photo[-1].file_id
+            media_type = 'photo'
+        elif message.video:
+            file_id = message.video.file_id
+            media_type = 'video'
+        elif message.document:
+            file_id = message.document.file_id
+            media_type = 'document'
+        elif message.audio:
+            file_id = message.audio.file_id
+            media_type = 'audio'
+        elif message.voice:
+            file_id = message.voice.file_id
+            media_type = 'voice'
+        elif message.video_note:
+            file_id = message.video_note.file_id
+            media_type = 'video_note'
+        
+        if file_id and media_type:
+            # Complete pending request
+            success = await database_service.complete_pending_file_id_request(
+                admin_telegram_id=user_id,
+                media_type=media_type,
+                file_id=file_id
+            )
+            
+            if success:
+                # Send confirmation to admin
+                await message.answer(
+                    f"✅ File ID получен!\n\n"
+                    f"📁 Тип: {media_type}\n"
+                    f"🆔 ID: {file_id}\n\n"
+                    f"File ID автоматически добавлен в админ-панель.",
+                    parse_mode="HTML"
+                )
+            else:
+                await message.answer(
+                    "❌ Нет активных запросов для получения File ID.\n\n"
+                    "Сначала нажмите кнопку 'Получить ID' в админ-панели.",
+                    parse_mode="HTML"
+                )
+                
+    except Exception as e:
+        logger.error(f"Error processing media for File ID: {e}")
+        await message.answer(
+            "❌ Ошибка при обработке медиафайла. Попробуйте еще раз.",
+            parse_mode="HTML"
+        )
+```
+
+### 4. Welcome Message Issues
+**Error**: Welcome messages not displaying or showing incorrectly
+
+**Root Cause**: Incorrect welcome message logic or media ordering.
+
+**Solution**: Implement proper welcome message handling:
+```python
+class WelcomeService:
+    def __init__(self, database_service):
+        self.database_service = database_service
+    
+    async def send_welcome_message(self, message: Message):
+        """Send welcome message to user"""
+        try:
+            # Get active welcome message from database
+            welcome_msg = await self.database_service.get_active_welcome_message()
+            
+            if welcome_msg:
+                await self._send_custom_welcome(message, welcome_msg)
+            else:
+                await self._send_default_welcome(message)
+                
+        except Exception as e:
+            logger.error(f"Error sending welcome message: {e}")
+            await self._send_default_welcome(message)
+    
+    async def _send_custom_welcome(self, message: Message, welcome_msg):
+        """Send custom welcome message with media"""
+        try:
+            # Process welcome text with user data
+            welcome_text = self._process_welcome_text(
+                welcome_msg.text, 
+                message.from_user
+            )
+            
+            # Create welcome keyboard
+            welcome_keyboard = self._create_welcome_keyboard(welcome_msg)
+            
+            # Create main menu keyboard
+            main_keyboard = await self._create_main_menu_keyboard()
+            
+            # Send all media files in correct order
+            await self._send_media_in_order(
+                message, welcome_msg, welcome_text, welcome_keyboard
+            )
+            
+            # Send main menu
+            if main_keyboard:
+                await message.answer(
+                    "Выберите раздел из меню ниже 👇",
+                    reply_markup=main_keyboard
+                )
+                
+        except Exception as e:
+            logger.error(f"Error sending custom welcome: {e}")
+            await self._send_default_welcome(message)
+    
+    async def _send_media_in_order(self, message, welcome_msg, welcome_text, welcome_keyboard):
+        """Send media files in specified order"""
+        import asyncio
+        
+        # Create list of all media items with their order
+        media_items = []
+        
+        if welcome_msg.photo_file_id:
+            media_items.append({
+                'type': 'photo',
+                'file_id': welcome_msg.photo_file_id,
+                'order': getattr(welcome_msg, 'photo_order', 1),
+                'supports_caption': True
+            })
+        
+        if welcome_msg.video_file_id:
+            media_items.append({
+                'type': 'video',
+                'file_id': welcome_msg.video_file_id,
+                'order': getattr(welcome_msg, 'video_order', 2),
+                'supports_caption': True
+            })
+        
+        if welcome_msg.document_file_id:
+            media_items.append({
+                'type': 'document',
+                'file_id': welcome_msg.document_file_id,
+                'order': getattr(welcome_msg, 'document_order', 3),
+                'supports_caption': True
+            })
+        
+        if welcome_msg.audio_file_id:
+            media_items.append({
+                'type': 'audio',
+                'file_id': welcome_msg.audio_file_id,
+                'order': getattr(welcome_msg, 'audio_order', 4),
+                'supports_caption': True
+            })
+        
+        if welcome_msg.voice_file_id:
+            media_items.append({
+                'type': 'voice',
+                'file_id': welcome_msg.voice_file_id,
+                'order': getattr(welcome_msg, 'voice_order', 5),
+                'supports_caption': True
+            })
+        
+        if welcome_msg.video_note_file_id:
+            media_items.append({
+                'type': 'video_note',
+                'file_id': welcome_msg.video_note_file_id,
+                'order': getattr(welcome_msg, 'video_note_order', 6),
+                'supports_caption': False
+            })
+        
+        # Sort by order attribute
+        media_items.sort(key=lambda x: x['order'])
+        
+        # Send media files in correct order
+        media_sent = False
+        
+        for media_item in media_items:
+            media_type = media_item['type']
+            file_id = media_item['file_id']
+            supports_caption = media_item['supports_caption']
+            
+            # Determine if this is the first media (for caption and reply_markup)
+            send_caption = welcome_text if (not media_sent and supports_caption) else None
+            send_reply_markup = welcome_keyboard if (not media_sent and supports_caption) else None
+            
+            # Send appropriate media type
+            if media_type == 'photo':
+                await message.answer_photo(
+                    photo=file_id,
+                    caption=send_caption,
+                    reply_markup=send_reply_markup,
+                    parse_mode=welcome_msg.parse_mode or "HTML"
+                )
+            elif media_type == 'video':
+                await message.answer_video(
+                    video=file_id,
+                    caption=send_caption,
+                    reply_markup=send_reply_markup,
+                    parse_mode=welcome_msg.parse_mode or "HTML"
+                )
+            elif media_type == 'document':
+                await message.answer_document(
+                    document=file_id,
+                    caption=send_caption,
+                    reply_markup=send_reply_markup,
+                    parse_mode=welcome_msg.parse_mode or "HTML"
+                )
+            elif media_type == 'audio':
+                await message.answer_audio(
+                    audio=file_id,
+                    caption=send_caption,
+                    reply_markup=send_reply_markup,
+                    parse_mode=welcome_msg.parse_mode or "HTML"
+                )
+            elif media_type == 'voice':
+                await message.answer_voice(
+                    voice=file_id,
+                    caption=send_caption,
+                    reply_markup=send_reply_markup,
+                    parse_mode=welcome_msg.parse_mode or "HTML"
+                )
+            elif media_type == 'video_note':
+                await message.answer_video_note(
+                    video_note=file_id,
+                    reply_markup=send_reply_markup
+                )
+                # For video notes, send text separately if it's the first media
+                if not media_sent and welcome_text:
+                    await message.answer(
+                        welcome_text,
+                        reply_markup=welcome_keyboard,
+                        parse_mode=welcome_msg.parse_mode or "HTML"
+                    )
+            
+            media_sent = True
+            await asyncio.sleep(0.5)  # Small delay between messages
+        
+        # If no media files, send only text
+        if not media_sent and welcome_text:
+            await message.answer(
+                welcome_text,
+                reply_markup=welcome_keyboard,
+                parse_mode=welcome_msg.parse_mode or "HTML"
+            )
+    
+    def _process_welcome_text(self, text: str, user) -> str:
+        """Process welcome text with user data tags"""
+        if not text:
+            return ""
+        
+        # Replace user data tags
+        processed_text = text.replace('{first_name}', user.first_name or '')
+        processed_text = processed_text.replace('{last_name}', user.last_name or '')
+        processed_text = processed_text.replace('{username}', user.username or '')
+        
+        return processed_text
+    
+    def _create_welcome_keyboard(self, welcome_msg) -> Optional[InlineKeyboardMarkup]:
+        """Create welcome message keyboard"""
+        if not welcome_msg.button_text:
+            return None
+        
+        # Validate and fix URL
+        button_url = welcome_msg.button_url
+        if button_url:
+            # Fix common URL typos
+            if button_url.startswith('hhtps://'):
+                button_url = button_url.replace('hhtps://', 'https://')
+            elif button_url.startswith('htps://'):
+                button_url = button_url.replace('htps://', 'https://')
+            elif not button_url.startswith(('http://', 'https://')):
+                button_url = f'https://{button_url}'
+        
+        if welcome_msg.button_callback:
+            # Callback button
+            button = InlineKeyboardButton(
+                text=welcome_msg.button_text,
+                callback_data=welcome_msg.button_callback
+            )
+        elif button_url:
+            # URL button
+            button = InlineKeyboardButton(
+                text=welcome_msg.button_text,
+                url=button_url
+            )
+        else:
+            return None
+        
+        return InlineKeyboardMarkup(inline_keyboard=[[button]])
+```
+
+## 🛠️ Implementation Best Practices
+
+### Bot Development
+1. **Error Handling**: Comprehensive error handling for all handlers
+2. **Logging**: Detailed logging for debugging and monitoring
+3. **User Feedback**: Clear messages for users on errors
+4. **Admin Verification**: Verify admin status before sensitive operations
+5. **Rate Limiting**: Respect Telegram API rate limits
+6. **Security**: Validate all inputs and sanitize data
+
+### Message Handling
+1. **Handler Registration**: Proper router and handler registration
+2. **State Management**: Use FSM for complex user interactions
+3. **Callback Handling**: Proper callback query handling
+4. **Media Processing**: Handle all media types correctly
+5. **Text Processing**: Process user data tags in messages
+6. **Keyboard Creation**: Create appropriate keyboards for different scenarios
+
+### Database Integration
+1. **Session Management**: Proper database session handling
+2. **Transaction Management**: Use transactions for data consistency
+3. **Error Handling**: Handle database errors gracefully
+4. **Connection Pooling**: Use connection pooling for performance
+5. **Migrations**: Proper database migration management
+6. **Indexing**: Use appropriate database indexes
+
+### Admin Panel Integration
+1. **API Communication**: Secure API communication between bot and admin panel
+2. **File Upload**: Handle file uploads and File ID extraction
+3. **Real-time Updates**: Provide real-time updates for admin actions
+4. **Error Synchronization**: Synchronize errors between bot and admin panel
+5. **Data Consistency**: Maintain data consistency across systems
+6. **Security**: Secure admin panel access and operations
+
+## 🔧 Component Implementation Examples
+
+### 1. Bot Initialization
+```python
+async def main():
+    """Main bot entry point"""
+    try:
+        # Load configuration
+        config = InfoBotConfig.from_env()
+        
+        # Initialize database service
+        database_service = DatabaseService(config.database_url)
+        await database_service.initialize()
+        
+        # Create bot and dispatcher
+        bot = Bot(token=config.bot_token)
+        dp = Dispatcher()
+        
+        # Register handlers
+        await register_handlers(dp, config)
+        
+        # Start bot
+        logger.info("Starting bot...")
+        await dp.start_polling(bot)
+        
+    except Exception as e:
+        logger.error(f"Bot startup failed: {e}")
+        raise
+    finally:
+        if 'bot' in locals():
+            await bot.session.close()
+        if 'database_service' in locals():
+            await database_service.engine.dispose()
+
+if __name__ == "__main__":
+    asyncio.run(main())
+```
+
+### 2. Command Handler
+```python
+@router.message(Command("help"))
+async def help_command(message: Message):
+    """Handle /help command"""
+    try:
+        help_text = """
+🤖 <b>Информационный бот</b>
+
+<b>Доступные команды:</b>
+/start - Начать работу с ботом
+/help - Показать эту справку
+/menu - Показать главное меню
+
+<b>Возможности:</b>
+• Просмотр информации по разделам
+• Добавление в избранное
+• Поиск по категориям
+• Персональные рекомендации
+
+<b>Поддержка:</b>
+Если у вас есть вопросы, обратитесь к администратору.
+        """
+        
+        await message.answer(
+            help_text,
+            parse_mode="HTML"
+        )
+        
+    except Exception as e:
+        logger.error(f"Error in help command: {e}")
+        await message.answer("❌ Произошла ошибка")
+```
+
+### 3. Callback Handler
+```python
+@router.callback_query()
+async def handle_callbacks(callback: CallbackQuery):
+    """Handle all callback queries"""
+    try:
+        callback_data = callback.data
+        
+        if callback_data.startswith("welcome_"):
+            await handle_welcome_callback(callback)
+        elif callback_data.startswith("section_"):
+            await handle_section_callback(callback)
+        elif callback_data.startswith("category_"):
+            await handle_category_callback(callback)
+        elif callback_data.startswith("content_"):
+            await handle_content_callback(callback)
+        elif callback_data.startswith("favorite_"):
+            await handle_favorite_callback(callback)
+        else:
+            await callback.answer("Неизвестная команда")
+            
+    except Exception as e:
+        logger.error(f"Error handling callback: {e}")
+        await callback.answer("❌ Произошла ошибка")
+
+async def handle_welcome_callback(callback: CallbackQuery):
+    """Handle welcome message callbacks"""
+    try:
+        callback_data = callback.data
+        
+        if callback_data == "welcome_start":
+            # Send main menu
+            main_keyboard = await create_main_menu_keyboard()
+            await callback.message.answer(
+                "Выберите раздел из меню ниже 👇",
+                reply_markup=main_keyboard
+            )
+        elif callback_data.startswith("welcome_url_"):
+            # Handle URL button
+            url = callback_data.replace("welcome_url_", "")
+            await callback.answer(f"Переход по ссылке: {url}")
+        
+        await callback.answer()
+        
+    except Exception as e:
+        logger.error(f"Error handling welcome callback: {e}")
+        await callback.answer("❌ Произошла ошибка")
+```
+
+## 🧪 Testing Guidelines
+
+### Bot Testing
+1. **Unit Tests**: Test individual handlers and services
+2. **Integration Tests**: Test bot with database and admin panel
+3. **Message Tests**: Test various message types and scenarios
+4. **Error Tests**: Test error handling and edge cases
+5. **Performance Tests**: Test bot performance under load
+6. **Security Tests**: Test bot security measures
+
+### Handler Testing
+1. **Command Tests**: Test all bot commands
+2. **Callback Tests**: Test callback query handling
+3. **Media Tests**: Test media message processing
+4. **Admin Tests**: Test admin-only functionality
+5. **User Tests**: Test user interactions
+6. **Error Tests**: Test error scenarios
+
+## 🔒 Security Best Practices
+
+1. **Token Security**: Secure bot token storage and retrieval
+2. **Admin Verification**: Verify admin status for sensitive operations
+3. **Input Validation**: Validate all user inputs
+4. **Error Handling**: Don't expose sensitive error information
+5. **Rate Limiting**: Implement rate limiting for API calls
+6. **Data Sanitization**: Sanitize all data before processing
+
+## 📈 Performance Optimization
+
+1. **Handler Optimization**: Optimize message handlers for performance
+2. **Database Optimization**: Optimize database queries and operations
+3. **Caching**: Implement caching for frequently accessed data
+4. **Connection Pooling**: Use connection pooling for database operations
+5. **Async Operations**: Use async operations for better performance
+6. **Memory Management**: Proper memory management and cleanup
+
+This guide ensures robust Telegram bot development with proper error handling, security, and performance optimization.

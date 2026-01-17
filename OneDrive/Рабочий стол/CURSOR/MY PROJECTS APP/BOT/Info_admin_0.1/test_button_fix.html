@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест зеленой кнопки</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-button {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .test-button:hover {
+            background-color: #218838;
+        }
+        .log-area {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 20px;
+            font-family: monospace;
+            font-size: 14px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        .log-success { color: #28a745; }
+        .log-error { color: #dc3545; }
+        .log-info { color: #007bff; }
+        .log-warning { color: #ffc107; }
+    </style>
+    <link rel="stylesheet" href="css/PostCreateModal.css">
+</head>
+<body>
+    <div class="test-container">
+        <h1>🧪 Тест зеленой кнопки PostCreateModal</h1>
+        
+        <div>
+            <h3>Проверка загрузки файлов:</h3>
+            <button class="test-button" onclick="testFileLoading()">
+                📁 Проверить загрузку файлов
+            </button>
+            
+            <h3>Проверка инициализации:</h3>
+            <button class="test-button" onclick="testInitialization()">
+                🔧 Проверить инициализацию
+            </button>
+            
+            <h3>Тест зеленой кнопки:</h3>
+            <button class="test-button" onclick="testGreenButton()">
+                🚀 Добавить пост (новая версия)
+            </button>
+            
+            <h3>Очистить логи:</h3>
+            <button class="test-button" onclick="clearLogs()" style="background-color: #6c757d;">
+                🗑️ Очистить
+            </button>
+        </div>
+        
+        <div class="log-area" id="logArea">
+            <div class="log-entry log-info">📋 Готов к тестированию. Нажмите кнопки выше.</div>
+        </div>
+    </div>
+
+    <!-- Подключение JavaScript -->
+    <script src="js/PostCreateModal.js"></script>
+    
+    <script>
+        // Функция логирования
+        function log(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `log-entry log-${type}`;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            logArea.appendChild(logEntry);
+            logArea.scrollTop = logArea.scrollHeight;
+            console.log(message);
+        }
+        
+        // Очистка логов
+        function clearLogs() {
+            document.getElementById('logArea').innerHTML = '<div class="log-entry log-info">📋 Логи очищены.</div>';
+        }
+        
+        // Проверка загрузки файлов
+        function testFileLoading() {
+            log('🔍 Проверка загрузки файлов...', 'info');
+            
+            // Проверяем CSS
+            const cssLink = document.querySelector('link[href="css/PostCreateModal.css"]');
+            if (cssLink) {
+                log('✅ CSS файл подключен: css/PostCreateModal.css', 'success');
+            } else {
+                log('❌ CSS файл не найден', 'error');
+            }
+            
+            // Проверяем JS
+            const scripts = document.querySelectorAll('script[src]');
+            let jsFound = false;
+            scripts.forEach(script => {
+                if (script.src.includes('PostCreateModal.js')) {
+                    jsFound = true;
+                    log('✅ JS файл подключен: ' + script.src, 'success');
+                }
+            });
+            
+            if (!jsFound) {
+                log('❌ JS файл не найден', 'error');
+            }
+            
+            // Проверяем доступность класса
+            if (typeof PostCreateModal !== 'undefined') {
+                log('✅ Класс PostCreateModal доступен', 'success');
+            } else {
+                log('❌ Класс PostCreateModal не найден', 'error');
+            }
+        }
+        
+        // Проверка инициализации
+        function testInitialization() {
+            log('🔧 Проверка инициализации PostCreateModal...', 'info');
+            
+            if (typeof PostCreateModal === 'undefined') {
+                log('❌ Класс PostCreateModal не загружен', 'error');
+                return;
+            }
+            
+            try {
+                // Создаем экземпляр
+                window.postCreateModal = new PostCreateModal({
+                    containerId: 'testPostCreateModal',
+                    modalTitleId: 'testPostModalTitle',
+                    modalContentId: 'testPostModalContent',
+                    onSave: (formData, isEditMode) => {
+                        log('💾 Сохранение поста (тест): ' + JSON.stringify(formData), 'success');
+                    },
+                    onCancel: () => {
+                        log('❌ Создание поста отменено (тест)', 'warning');
+                    },
+                    onFileUpload: async (fileType, file, fileIdField) => {
+                        log('📤 Загрузка файла (тест): ' + fileType, 'info');
+                        return 'test_file_id_' + Date.now();
+                    }
+                });
+                
+                log('✅ PostCreateModal успешно инициализирован', 'success');
+                log('✅ Экземпляр создан: window.postCreateModal', 'success');
+                
+            } catch (error) {
+                log('❌ Ошибка инициализации: ' + error.message, 'error');
+                log('❌ Стек ошибки: ' + error.stack, 'error');
+            }
+        }
+        
+        // Тест зеленой кнопки
+        function testGreenButton() {
+            log('🚀 Тестирование зеленой кнопки...', 'info');
+            
+            if (typeof PostCreateModal === 'undefined') {
+                log('❌ Класс PostCreateModal не найден!', 'error');
+                return;
+            }
+            
+            if (!window.postCreateModal) {
+                log('⚠️ Экземпляр не инициализирован, пытаемся инициализировать...', 'warning');
+                testInitialization();
+                
+                if (!window.postCreateModal) {
+                    log('❌ Не удалось инициализировать PostCreateModal', 'error');
+                    return;
+                }
+            }
+            
+            if (window.postCreateModal && typeof window.postCreateModal.openForCreate === 'function') {
+                log('✅ Открываем модальное окно создания поста...', 'success');
+                try {
+                    window.postCreateModal.openForCreate();
+                    log('✅ Модальное окно должно быть открыто', 'success');
+                } catch (error) {
+                    log('❌ Ошибка при открытии модального окна: ' + error.message, 'error');
+                }
+            } else {
+                log('❌ PostCreateModal не инициализирован или метод openForCreate недоступен', 'error');
+                log('❌ postCreateModal: ' + window.postCreateModal, 'error');
+            }
+        }
+        
+        // Автоматическая проверка при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            log('📄 Страница загружена', 'info');
+            setTimeout(testFileLoading, 500);
+        });
+    </script>
+</body>
+</html>

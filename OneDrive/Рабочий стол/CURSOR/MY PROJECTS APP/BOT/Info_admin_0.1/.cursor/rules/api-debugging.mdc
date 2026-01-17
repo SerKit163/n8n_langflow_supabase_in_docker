@@ -1,0 +1,254 @@
+---
+description: "Специфичные правила отладки API в админ-панели"
+globs: "*.py,*.html"
+---
+
+# 🔌 Отладка API в админ-панели
+
+## 🎯 Специфичные проблемы API
+
+### **Двойной префикс /api/api/**
+```javascript
+// ❌ Проблема: двойной префикс
+const API_BASE = '/api';
+fetch(`${API_BASE}/api/endpoint`) // Результат: /api/api/endpoint
+
+// ✅ Решение: правильная настройка
+const API_BASE = '';
+fetch(`/api/endpoint`)
+```
+
+### **404 ошибки для API endpoints**
+```python
+# Проверьте правильность роутов в web_api.py
+@app.get("/api/database/overview")  # ✅ Правильно
+@app.get("/database/overview")      # ❌ Неправильно
+```
+
+### **CORS проблемы**
+```python
+# В web_api.py добавьте CORS middleware
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+```
+
+## 🔍 Отладка конкретных endpoints
+
+### **Database API**
+```python
+# Проверьте правильность вызовов
+async def get_database_overview():
+    try:
+        result = await self.db_api.get_database_overview()
+        return result
+    except Exception as e:
+        logger.error(f"Database overview error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+```
+
+### **Favorites API**
+```python
+# Убедитесь в правильности SQL запросов
+async def get_favorites():
+    query = """
+    SELECT f.*, u.username, u.first_name, c.title, c.text 
+    FROM favorites f
+    JOIN users u ON f.user_id = u.id
+    JOIN contents c ON f.content_id = c.id
+    """
+    # ... выполнение запроса
+```
+
+## 🚨 Частые ошибки и решения
+
+### **Ошибка: 'WebAPI' object has no attribute 'database_api'**
+```python
+# ❌ Неправильно
+self.database_api.get_overview()
+
+# ✅ Правильно  
+self.db_api.get_overview()
+```
+
+### **Ошибка: ModuleNotFoundError**
+```bash
+# Установите недостающие пакеты
+pip install dependency-injector PyJWT
+```
+
+### **Ошибка: Port already in use**
+```bash
+# Остановите все Python процессы
+taskkill /F /IM python.exe
+# Затем перезапустите сервер
+python start_web_admin.py
+```
+
+## 🔧 Инструменты отладки API
+
+### **Тестирование endpoints**
+```python
+# Создайте test_api.py
+import requests
+
+def test_endpoints():
+    base_url = "http://localhost:8084"
+    endpoints = [
+        "/api/database/overview",
+        "/api/database/table/users", 
+        "/api/database/table/favorites",
+        "/api/favorites"
+    ]
+    
+    for endpoint in endpoints:
+        try:
+            response = requests.get(f"{base_url}{endpoint}")
+            print(f"{endpoint}: {response.status_code}")
+        except Exception as e:
+            print(f"{endpoint}: ERROR - {e}")
+```
+
+### **Проверка данных базы**
+```python
+# Проверьте подключение к БД
+import sqlite3
+
+def check_database():
+    conn = sqlite3.connect('info_bot.db')
+    cursor = conn.cursor()
+    
+    # Проверьте таблицы
+    cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+    tables = cursor.fetchall()
+    print("Tables:", tables)
+    
+    # Проверьте данные
+    cursor.execute("SELECT COUNT(*) FROM favorites")
+    count = cursor.fetchone()[0]
+    print(f"Favorites count: {count}")
+    
+    conn.close()
+```
+
+## 📊 Мониторинг API
+
+### **Логирование запросов**
+```python
+# Добавьте middleware для логирования
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    start_time = time.time()
+    response = await call_next(request)
+    process_time = time.time() - start_time
+    
+    logger.info(f"{request.method} {request.url} - {response.status_code} - {process_time:.3f}s")
+    return response
+```
+
+### **Проверка производительности**
+```python
+# Добавьте timing для медленных запросов
+import time
+
+async def slow_endpoint():
+    start = time.time()
+    # ... выполнение запроса
+    duration = time.time() - start
+    
+    if duration > 1.0:  # Если больше 1 секунды
+        logger.warning(f"Slow request: {duration:.3f}s")
+```
+
+## 🎯 Специфичные проверки
+
+### **Проверка аутентификации**
+```python
+# Убедитесь в правильности проверки сессии
+async def check_auth(request: Request):
+    session_key = request.cookies.get('session_key')
+    if not session_key:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    
+    # Проверьте сессию в базе данных
+    # ... логика проверки
+```
+
+### **Проверка данных**
+```python
+# Всегда проверяйте данные перед возвратом
+async def get_table_data(table_name: str):
+    try:
+        data = await db_api.get_table_data(table_name)
+        
+        # Проверьте структуру данных
+        if not isinstance(data, dict):
+            raise ValueError("Invalid data structure")
+        
+        if 'rows' not in data or 'columns' not in data:
+            raise ValueError("Missing required fields")
+            
+        return data
+    except Exception as e:
+        logger.error(f"Error getting table data: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+```
+
+## 🚀 Быстрые исправления
+
+### **Перезапуск сервера**
+```bash
+# Остановите сервер (Ctrl+C)
+# Затем перезапустите
+python start_web_admin.py
+```
+
+### **Очистка кэша**
+```javascript
+// Добавьте cache-busting в fetch запросы
+fetch(`/api/endpoint?v=${Date.now()}`)
+```
+
+### **Проверка CORS**
+```python
+# Убедитесь в правильности CORS настроек
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:8084", "http://127.0.0.1:8084"],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["*"],
+)
+```
+
+## 📝 Чек-лист отладки API
+
+### **Перед началом отладки:**
+- [ ] Проверьте, что сервер запущен
+- [ ] Убедитесь в правильности портов
+- [ ] Проверьте логи сервера
+
+### **При 404 ошибках:**
+- [ ] Проверьте правильность URL в коде
+- [ ] Убедитесь в наличии роутов в web_api.py
+- [ ] Проверьте префиксы API
+
+### **При 500 ошибках:**
+- [ ] Проверьте логи сервера
+- [ ] Убедитесь в правильности SQL запросов
+- [ ] Проверьте подключение к БД
+
+### **При проблемах с данными:**
+- [ ] Проверьте структуру ответа API
+- [ ] Убедитесь в правильности обработки данных
+- [ ] Проверьте типы данных
+
+## 🎯 Заключение
+
+API отладка требует системного подхода: проверяйте endpoints, данные, ошибки и логи. Всегда используйте структурированное логирование и обрабатывайте исключения.
